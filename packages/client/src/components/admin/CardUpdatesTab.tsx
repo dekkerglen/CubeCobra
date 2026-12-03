@@ -5,6 +5,7 @@ import { CardMetadataTask } from '@utils/datatypes/CardMetadataTask';
 import { CardUpdateTask } from '@utils/datatypes/CardUpdateTask';
 import { ExportTask } from '@utils/datatypes/ExportTask';
 import { MigrationTask } from '@utils/datatypes/MigrationTask';
+import { AnnualReviewTask } from '@utils/datatypes/AnnualReviewTask';
 
 import AdminTabData from 'components/admin/AdminTabData';
 import Button from 'components/base/Button';
@@ -23,6 +24,7 @@ interface CardUpdatesProps {
   cardMetadataTasks: CardMetadataTask[];
   exportTasks: ExportTask[];
   migrationTasks: MigrationTask[];
+  annualReviewTasks: AnnualReviewTask[];
 }
 
 const formatDate = (timestamp: number): string => {
@@ -207,14 +209,20 @@ const RunJobButton: React.FC<{
   );
 };
 
-const CardUpdates: React.FC<CardUpdatesProps> = ({ cardUpdates, cardMetadataTasks, exportTasks, migrationTasks }) => {
+const CardUpdates: React.FC<CardUpdatesProps> = ({
+  cardUpdates,
+  cardMetadataTasks,
+  exportTasks,
+  migrationTasks,
+  annualReviewTasks,
+}) => {
   const [activeTab, setActiveTab] = useQueryParam('subtab', '0');
 
   return (
     <Card>
       <CardHeader>
         <Text semibold xl>
-          Card Updates, Metadata, Exports & Migrations
+          Card Updates, Metadata, Exports, Migrations & Your Year in Cube
         </Text>
       </CardHeader>
       <TabbedView
@@ -240,9 +248,106 @@ const CardUpdates: React.FC<CardUpdatesProps> = ({ cardUpdates, cardMetadataTask
             onClick: () => setActiveTab('3'),
             content: <MigrationTasksTab tasks={migrationTasks} />,
           },
+          {
+            label: 'Your Year in Cube',
+            onClick: () => setActiveTab('4'),
+            content: <AnnualReviewTab tasks={annualReviewTasks} />,
+          },
         ]}
       />
     </Card>
+  );
+};
+
+const AnnualReviewTab: React.FC<{ tasks: AnnualReviewTask[] }> = ({ tasks }) => {
+  const { alerts, addAlert, dismissAlerts } = useAlerts();
+
+  return (
+    <CardBody>
+      <Flexbox direction="col" gap="4">
+        <Alerts alerts={alerts} />
+        <Flexbox direction="row" alignItems="center" justify="between">
+          <Text md className="text-text-secondary">
+            History of Your Year in Cube runs. This job only runs when triggered here. It builds every user's year in
+            cube for the current year from this year's changelogs and drafts, and sends each of them a notification.
+            Running it again replaces this year's.
+          </Text>
+          <RunJobButton
+            jobType="annual-review"
+            label="Your Year in Cube"
+            addAlert={addAlert}
+            dismissAlerts={dismissAlerts}
+          />
+        </Flexbox>
+
+        {tasks.length === 0 ? (
+          <Text className="text-center py-8 text-text-secondary">No Your Year in Cube tasks found.</Text>
+        ) : (
+          <div className="space-y-4">
+            {tasks.map((task) => {
+              const statusBadge = getStatusBadge(task.status);
+              return (
+                <Card key={task.id} className="border border-border">
+                  <CardBody>
+                    <Flexbox direction="row" alignItems="center" gap="2" className="mb-4">
+                      <Text semibold lg>
+                        Your Year in Cube {task.year} on {formatDate(task.completedAt || task.timestamp)}
+                      </Text>
+                      <span className={`px-2 py-1 rounded text-xs font-semibold ${statusBadge.color}`}>
+                        {statusBadge.text}
+                      </span>
+                    </Flexbox>
+
+                    <Flexbox direction="row" gap="4" className="mb-3">
+                      {task.status === 'IN_PROGRESS' && (
+                        <Flexbox direction="col" gap="1" className="flex-1">
+                          <Text sm className="text-text-secondary">
+                            Current Step
+                          </Text>
+                          <Text semibold md>
+                            {task.step}
+                          </Text>
+                        </Flexbox>
+                      )}
+
+                      {task.status === 'COMPLETED' && (
+                        <>
+                          <Flexbox direction="col" gap="1" className="flex-1">
+                            <Text sm className="text-text-secondary">
+                              Duration
+                            </Text>
+                            <Text semibold md>
+                              {formatDuration(task.startedAt, task.completedAt)}
+                            </Text>
+                          </Flexbox>
+                          <Flexbox direction="col" gap="1" className="flex-1">
+                            <Text sm className="text-text-secondary">
+                              Completed At
+                            </Text>
+                            <Text semibold md>
+                              {formatDate(task.completedAt || task.timestamp)}
+                            </Text>
+                          </Flexbox>
+                        </>
+                      )}
+                    </Flexbox>
+
+                    {task.errorMessage && <ErrorDetails errorMessage={task.errorMessage} />}
+
+                    <StepProgress
+                      completedSteps={task.completedSteps || []}
+                      currentStep={task.step}
+                      status={task.status}
+                      stepTimestamps={task.stepTimestamps}
+                    />
+                  </CardBody>
+                </Card>
+              );
+            })}
+          </div>
+        )}
+      </Flexbox>
+    </CardBody>
   );
 };
 
@@ -710,6 +815,7 @@ const CardUpdatesTab: React.FC = () => (
         cardMetadataTasks={data.cardMetadataTasks}
         exportTasks={data.exportTasks}
         migrationTasks={data.migrationTasks}
+        annualReviewTasks={data.annualReviewTasks ?? []}
       />
     )}
   </AdminTabData>

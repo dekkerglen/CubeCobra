@@ -2,6 +2,7 @@ import { monitorCardMetadataTasks } from './cardMetadataTasks';
 import { monitorCardUpdates } from './cardUpdates';
 import { monitorExportTasks } from './exportTasks';
 import { monitorMigrationTasks } from './migrationTasks';
+import { monitorAnnualReviewTasks } from './annualReviewTasks';
 
 export const handler = async (event: any) => {
   console.log('Card update, export, and migration monitor triggered', { event });
@@ -18,6 +19,9 @@ export const handler = async (event: any) => {
 
     // Monitor migration tasks
     await monitorMigrationTasks();
+
+    // Monitor Your Year in Cube tasks
+    await monitorAnnualReviewTasks();
 
     return {
       statusCode: 200,

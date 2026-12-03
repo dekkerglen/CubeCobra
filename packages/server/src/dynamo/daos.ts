@@ -38,6 +38,8 @@ import { SynergyConnectSubmissionDynamoDao } from './dao/SynergyConnectSubmissio
 import { SynergyConnectUserStatsDynamoDao } from './dao/SynergyConnectUserStatsDynamoDao';
 import { UserDynamoDao } from './dao/UserDynamoDao';
 import { VideoDynamoDao } from './dao/VideoDynamoDao';
+import { AnnualReviewDynamoDao } from './dao/AnnualReviewDynamoDao';
+import { AnnualReviewTaskDynamoDao } from './dao/AnnualReviewTaskDynamoDao';
 import documentClient from './documentClient';
 
 const tableName = process.env.DYNAMO_TABLE;
@@ -114,3 +116,5 @@ export const collaboratorIndexDao: CollaboratorIndexDynamoDao = new Collaborator
   tableName,
 );
 export const siteActivityDao: SiteActivityDynamoDao = new SiteActivityDynamoDao(documentClient, tableName);
+export const annualReviewDao: AnnualReviewDynamoDao = new AnnualReviewDynamoDao(documentClient, tableName);
+export const annualReviewTaskDao: AnnualReviewTaskDynamoDao = new AnnualReviewTaskDynamoDao(documentClient, tableName);

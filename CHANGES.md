@@ -6,6 +6,7 @@ New Features and Bug Fixes should be self explanatory, however technical changes
 
 ## New Features
 
+- Your Year in Cube is here: relive a year of drafting and designing, from the cards you added and cut to what you drafted and who drafted your cubes, with images to share at the end. You'll get a notification when yours is ready, and every past year stays on the Your Year in Cube page.
 - In the phone draft, pinch the pack or your pool to make its cards bigger or smaller. Each keeps its own size, and a zoomed-in pack scrolls.
 - In the phone draft, the tab on top of your pool pulls it up to fill the bottom two thirds of the screen, and tapping it again puts it back.
 - In the phone draft, press and hold a card in your pool to see it full size.

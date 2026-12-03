@@ -4,7 +4,14 @@ import { CardUpdateTaskStatus } from '@utils/datatypes/CardUpdateTask';
 import { ExportTaskStatus } from '@utils/datatypes/ExportTask';
 import { MigrationTaskStatus } from '@utils/datatypes/MigrationTask';
 import { UserRoles } from '@utils/datatypes/User';
-import { cardMetadataTaskDao, cardUpdateTaskDao, exportTaskDao, migrationTaskDao } from 'dynamo/daos';
+import { AnnualReviewTaskStatus } from '@utils/datatypes/AnnualReviewTask';
+import {
+  cardMetadataTaskDao,
+  cardUpdateTaskDao,
+  exportTaskDao,
+  migrationTaskDao,
+  annualReviewTaskDao,
+} from 'dynamo/daos';
 import { csrfProtection, ensureRole } from 'router/middleware';
 
 import { Request, Response } from '../../../types/express';
@@ -95,6 +102,23 @@ const JOB_CONFIGS: Record<string, JobConfig> = {
       task.step = 'Starting Job';
       task.dateLastUpdated = Date.now();
       await migrationTaskDao.update(task as any);
+    },
+  },
+  // Your Year in Cube: builds every user's annual review and notifies them. Only ever run from here.
+  'annual-review': {
+    command: ['npm', 'run', 'build-annual-review'],
+    envVarName: 'ANNUAL_REVIEW_TASK_ID',
+    createTask: () =>
+      annualReviewTaskDao.create({
+        status: AnnualReviewTaskStatus.IN_PROGRESS,
+        year: new Date().getFullYear(),
+        step: 'Initializing (manual trigger)',
+      }),
+    saveTaskArn: async (task, taskArn) => {
+      task.taskArn = taskArn;
+      task.step = 'Starting Job';
+      task.dateLastUpdated = Date.now();
+      await annualReviewTaskDao.update(task as any);
     },
   },
 };

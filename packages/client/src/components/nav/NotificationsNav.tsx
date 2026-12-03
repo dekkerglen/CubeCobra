@@ -1,7 +1,7 @@
 import React, { useContext, useState } from 'react';
 
 import { BellFillIcon } from '@primer/octicons-react';
-import Notification from '@utils/datatypes/Notification';
+import Notification, { NotificationType } from '@utils/datatypes/Notification';
 import { groupNotifications, isNotificationGroup } from '@utils/notificationGrouping';
 
 import { CardFooter, CardHeader } from 'components/base/Card';
@@ -9,6 +9,7 @@ import { Flexbox } from 'components/base/Layout';
 import Link from 'components/base/Link';
 import NavMenu from 'components/base/NavMenu';
 import NotificationGroupRow from 'components/nav/NotificationGroupRow';
+import AnnualReviewNotification from 'components/nav/AnnualReviewNotification';
 import { CSRFContext } from 'contexts/CSRFContext';
 import UserContext from 'contexts/UserContext';
 
@@ -67,6 +68,8 @@ const NotificationsNav: React.FC<NotificationsNavProps> = ({ transparent = false
             entries.map((entry) =>
               isNotificationGroup(entry) ? (
                 <NotificationGroupRow key={`${entry.type}:${entry.subject}`} group={entry} compact />
+              ) : entry.type === NotificationType.ANNUAL_REVIEW ? (
+                <AnnualReviewNotification key={entry.id} notification={entry} compact />
               ) : (
                 <a
                   className="py-3 px-2 hover:bg-bg-active hover:cursor-pointer"

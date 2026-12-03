@@ -2,11 +2,15 @@ import React from 'react';
 
 import classNames from 'classnames';
 
-import NotificationType, { NotificationStatus } from '@utils/datatypes/Notification';
+import NotificationType, {
+  NotificationStatus,
+  NotificationType as NotificationKind,
+} from '@utils/datatypes/Notification';
 
 import Datetime from 'components/base/Datetime';
 import { Flexbox } from 'components/base/Layout';
 import Text from 'components/base/Text';
+import AnnualReviewNotification from 'components/nav/AnnualReviewNotification';
 
 interface NotificationProps {
   notification: NotificationType;
@@ -14,6 +18,10 @@ interface NotificationProps {
 
 const Notification: React.FC<NotificationProps> = ({ notification }) => {
   const unread = notification.status === NotificationStatus.UNREAD;
+
+  if (notification.type === NotificationKind.ANNUAL_REVIEW) {
+    return <AnnualReviewNotification notification={notification} />;
+  }
 
   return (
     // One link for the whole row, as in NotificationGroupRow. The body already names the sender, so
