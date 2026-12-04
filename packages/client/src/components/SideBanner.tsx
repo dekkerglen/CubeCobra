@@ -19,8 +19,13 @@ const SideBanner: React.FC<SideBannerProps> = ({ placementId }) => {
   // Read once: the sizes only reach the ad network when the slot mounts, and nothing about them
   // is rendered, so the server and client markup still match.
   const wide = typeof window !== 'undefined' && !!window.matchMedia?.(WIDE_RAIL_QUERY).matches;
+  // The rail sticks with CSS rather than NitroPay's sticky-stack: sticky-stack sizes its wrapper
+  // once, when the slot is created, and on pages whose content loads afterwards that wrapper is
+  // shorter than the ad, so the ad scrolls away with the page.
   return (
-    <Advertisment placementId={placementId} size={wide ? 'wideSide' : 'side'} media="desktop" format="sticky-stack" />
+    <div className="sticky top-2">
+      <Advertisment placementId={placementId} size={wide ? 'wideSide' : 'side'} media="desktop" />
+    </div>
   );
 };
 
