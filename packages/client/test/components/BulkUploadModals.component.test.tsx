@@ -45,4 +45,11 @@ describe.each([
     rerender(renderModal({ isOpen: true, defaultBoard: 'tokens' }));
     expect(screen.getByRole('combobox')).toHaveValue('tokens');
   });
+
+  it('submits the board it shows when defaultBoard is not an option', () => {
+    const { container } = render(renderModal({ isOpen: true, defaultBoard: 'deleted' }));
+
+    expect(screen.getByRole('combobox')).toHaveValue('mainboard');
+    expect(container.ownerDocument.querySelector('input[type="hidden"][name="board"]')).toHaveValue('mainboard');
+  });
 });

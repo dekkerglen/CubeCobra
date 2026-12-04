@@ -22,6 +22,11 @@ interface PasteBulkModalProps {
   defaultBoard?: string;
 }
 
+const defaultBoardOptions = [
+  { value: 'mainboard', label: 'Mainboard' },
+  { value: 'maybeboard', label: 'Maybeboard' },
+];
+
 const PasteBulkModal: React.FC<PasteBulkModalProps> = ({
   isOpen,
   setOpen,
@@ -29,15 +34,18 @@ const PasteBulkModal: React.FC<PasteBulkModalProps> = ({
   boardOptions,
   defaultBoard = 'mainboard',
 }) => {
+  const options = boardOptions && boardOptions.length > 0 ? boardOptions : defaultBoardOptions;
+  // A stale edit board (e.g. a deleted board) must not be posted while the select displays another option.
+  const openingBoard = options.some((option) => option.value === defaultBoard) ? defaultBoard : options[0].value;
   const [bulkText, setBulkText] = useState('');
-  const [targetBoard, setTargetBoard] = useState(defaultBoard);
+  const [targetBoard, setTargetBoard] = useState(openingBoard);
   const [wasOpen, setWasOpen] = useState(isOpen);
 
   // The modal stays mounted while closed, so every opening starts from the board being edited. Adjusted
   // during render rather than in an effect, so the first frame of the opened modal already shows it.
   if (isOpen !== wasOpen) {
     setWasOpen(isOpen);
-    if (isOpen) setTargetBoard(defaultBoard);
+    if (isOpen) setTargetBoard(openingBoard);
   }
   const formRef = React.createRef<HTMLFormElement>();
   const formData = { body: bulkText, board: targetBoard };
@@ -50,12 +58,6 @@ const PasteBulkModal: React.FC<PasteBulkModalProps> = ({
       if (!boardChanges || typeof boardChanges !== 'object') return false;
       return Object.values(boardChanges).some((c: any) => Array.isArray(c) && c.length > 0);
     });
-
-  const defaultBoardOptions = [
-    { value: 'mainboard', label: 'Mainboard' },
-    { value: 'maybeboard', label: 'Maybeboard' },
-  ];
-  const options = boardOptions && boardOptions.length > 0 ? boardOptions : defaultBoardOptions;
 
   return (
     <Modal isOpen={isOpen} setOpen={setOpen} md>
