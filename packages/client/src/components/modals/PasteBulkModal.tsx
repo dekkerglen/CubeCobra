@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useState } from 'react';
+import React, { useContext, useState } from 'react';
 
 import { AlertIcon } from '@primer/octicons-react';
 
@@ -31,11 +31,14 @@ const PasteBulkModal: React.FC<PasteBulkModalProps> = ({
 }) => {
   const [bulkText, setBulkText] = useState('');
   const [targetBoard, setTargetBoard] = useState(defaultBoard);
+  const [wasOpen, setWasOpen] = useState(isOpen);
 
-  // The modal stays mounted while closed, so re-sync to the board being edited on every open.
-  useEffect(() => {
+  // The modal stays mounted while closed, so every opening starts from the board being edited. Adjusted
+  // during render rather than in an effect, so the first frame of the opened modal already shows it.
+  if (isOpen !== wasOpen) {
+    setWasOpen(isOpen);
     if (isOpen) setTargetBoard(defaultBoard);
-  }, [isOpen, defaultBoard]);
+  }
   const formRef = React.createRef<HTMLFormElement>();
   const formData = { body: bulkText, board: targetBoard };
   const { changes } = useContext(ChangesContext);
