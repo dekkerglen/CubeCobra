@@ -6,11 +6,14 @@ import { bannerThemeClass } from '@utils/bannerTheme';
 import classNames from 'classnames';
 
 import Banner from '../components/Banner';
+import ResponsiveDiv from '../components/base/ResponsiveDiv';
 import CubeBottomNav from '../components/cube/CubeBottomNav';
 import CubeHero from '../components/cube/CubeHero';
 import CubeSidebar from '../components/cube/CubeSidebar';
 import MobileSubNav from '../components/cube/MobileSubNav';
 import ErrorBoundary from '../components/ErrorBoundary';
+import MobileRectangle from '../components/MobileRectangle';
+import SideBanner from '../components/SideBanner';
 import { ChangesContextProvider } from '../contexts/ChangesContext';
 import CubeContext, { CubeContextProvider } from '../contexts/CubeContext';
 import { DisplayContextProvider } from '../contexts/DisplayContext';
@@ -108,11 +111,15 @@ const CubeLayout: React.FC<CubeLayoutProps> = ({
                 <CubeHero cube={cube} minified={!showFullHero} activeLink={activeLink} />
                 <MobileSubNav cube={cube} activeLink={activeLink} />
                 <Banner />
+                <MobileRectangle placementId="cube-mobile-rect" className="pt-2 px-2" />
                 <div className="px-2">
                   <CubeLayoutInner>{children}</CubeLayoutInner>
                 </div>
               </div>
               {rightSidebar}
+              <ResponsiveDiv xxl className="px-2 py-2 min-w-fit">
+                <SideBanner placementId="cube-right-rail" />
+              </ResponsiveDiv>
             </div>
             <CubeBottomNav cube={cube} activeLink={activeLink} />
           </CubeContextProvider>

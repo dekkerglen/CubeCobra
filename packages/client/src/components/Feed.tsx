@@ -9,6 +9,7 @@ import Advertisment from './Advertisment';
 import Button from './base/Button';
 import { Flexbox } from './base/Layout';
 import Link from './base/Link';
+import MobileRectangle from './MobileRectangle';
 import Spinner from './base/Spinner';
 import Text from './base/Text';
 import BlogPost from './blog/BlogPost';
@@ -100,11 +101,14 @@ const Feed: React.FC = () => {
           <React.Fragment key={item.id}>
             <BlogPost post={item} showCubeImage />
             {showAds && (index + 1) % AD_INTERVAL === 0 && index < feedItems.length - 1 && (
-              <Advertisment
-                placementId={`feed-banner-${Math.floor(index / AD_INTERVAL)}`}
-                media="desktop"
-                size="banner"
-              />
+              <>
+                <Advertisment
+                  placementId={`feed-banner-${Math.floor(index / AD_INTERVAL)}`}
+                  media="desktop"
+                  size="banner"
+                />
+                <MobileRectangle placementId={`feed-mobile-rect-${Math.floor(index / AD_INTERVAL)}`} />
+              </>
             )}
           </React.Fragment>
         ))}

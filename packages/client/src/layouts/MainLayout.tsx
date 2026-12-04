@@ -95,7 +95,7 @@ const MainLayout: React.FC<MainLayoutProps> = ({
       </div>
       <Footer />
       {!noAds && (
-        <ResponsiveDiv baseVisible md>
+        <ResponsiveDiv baseVisible lg>
           <MobileBanner placementId="mobile-banner" />
         </ResponsiveDiv>
       )}

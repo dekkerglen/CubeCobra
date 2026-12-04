@@ -13,7 +13,7 @@ const MobileBanner: React.FC<MobileBannerProps> = ({ placementId }) => {
   const user = useContext(UserContext);
 
   if (isAdFree(user?.roles)) return <></>;
-  return <Advertisment placementId={placementId} size="mobile" media="mobile" format="anchor" />;
+  return <Advertisment placementId={placementId} size="mobile" media="handheld" format="anchor" />;
 };
 
 export default MobileBanner;

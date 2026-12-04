@@ -7,12 +7,15 @@ interface MediaTypes {
   desktop: string;
   mobile: string;
   tablet: string;
+  handheld: string;
 }
 
 interface SizeTypes {
   banner: [string, string][];
   side: [string, string][];
+  wideSide: [string, string][];
   mobile: [string, string][];
+  rectangle: [string, string][];
   video: [string, string][];
 }
 
@@ -36,10 +39,13 @@ export interface AdvertismentProps {
   anchorClose?: boolean;
 }
 
+// Desktop starts at Tailwind's lg (1024px), where the ResponsiveDiv wrappers show the desktop
+// slots, so no width falls between the desktop units and the handheld anchor.
 const mediaTypes: MediaTypes = {
-  desktop: '(min-width: 1025px)',
+  desktop: '(min-width: 1024px)',
   mobile: '(min-width: 320px) and (max-width: 767px)',
-  tablet: '(min-width: 768px) and (max-width: 1024px)',
+  tablet: '(min-width: 768px) and (max-width: 1023px)',
+  handheld: '(min-width: 320px) and (max-width: 1023px)',
 };
 
 const sizeTypes: SizeTypes = {
@@ -49,7 +55,13 @@ const sizeTypes: SizeTypes = {
     ['728', '90'],
   ],
   side: [['160', '600']],
+  wideSide: [
+    ['300', '600'],
+    ['160', '600'],
+    ['300', '250'],
+  ],
   mobile: [['320', '50']],
+  rectangle: [['300', '250']],
   video: [['300', '250']],
 };
 
