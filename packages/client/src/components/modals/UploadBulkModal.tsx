@@ -18,12 +18,24 @@ interface UploadBulkModalProps {
   setOpen: (open: boolean) => void;
   cubeID: string;
   boardOptions?: { value: string; label: string }[];
+  defaultBoard?: string;
 }
 
-const UploadBulkModal: React.FC<UploadBulkModalProps> = ({ isOpen, setOpen, cubeID, boardOptions }) => {
+const UploadBulkModal: React.FC<UploadBulkModalProps> = ({
+  isOpen,
+  setOpen,
+  cubeID,
+  boardOptions,
+  defaultBoard = 'mainboard',
+}) => {
   const [file, setFile] = useState<File | null>(null);
   const [fileContent, setFileContent] = useState<string>('');
-  const [targetBoard, setTargetBoard] = useState('mainboard');
+  const [targetBoard, setTargetBoard] = useState(defaultBoard);
+
+  // The modal stays mounted while closed, so re-sync to the board being edited on every open.
+  useEffect(() => {
+    if (isOpen) setTargetBoard(defaultBoard);
+  }, [isOpen, defaultBoard]);
   const formRef = React.createRef<HTMLFormElement>();
   const { changes } = useContext(ChangesContext);
 
