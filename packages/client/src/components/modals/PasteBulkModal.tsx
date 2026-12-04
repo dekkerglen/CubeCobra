@@ -18,25 +18,15 @@ interface PasteBulkModalProps {
   isOpen: boolean;
   setOpen: (open: boolean) => void;
   cubeID: string;
-  boardOptions?: { value: string; label: string }[];
+  // The cube's actual boards; any board (even Mainboard) can be deleted, so none is assumed.
+  boardOptions: { value: string; label: string }[];
   defaultBoard?: string;
 }
 
-const defaultBoardOptions = [
-  { value: 'mainboard', label: 'Mainboard' },
-  { value: 'maybeboard', label: 'Maybeboard' },
-];
-
-const PasteBulkModal: React.FC<PasteBulkModalProps> = ({
-  isOpen,
-  setOpen,
-  cubeID,
-  boardOptions,
-  defaultBoard = 'mainboard',
-}) => {
-  const options = boardOptions && boardOptions.length > 0 ? boardOptions : defaultBoardOptions;
+const PasteBulkModal: React.FC<PasteBulkModalProps> = ({ isOpen, setOpen, cubeID, boardOptions, defaultBoard }) => {
   // A stale edit board (e.g. a deleted board) must not be posted while the select displays another option.
-  const openingBoard = options.some((option) => option.value === defaultBoard) ? defaultBoard : options[0].value;
+  const openingBoard =
+    defaultBoard && boardOptions.some((option) => option.value === defaultBoard) ? defaultBoard : boardOptions[0].value;
   const [bulkText, setBulkText] = useState('');
   const [targetBoard, setTargetBoard] = useState(openingBoard);
   const [wasOpen, setWasOpen] = useState(isOpen);
@@ -83,7 +73,7 @@ const PasteBulkModal: React.FC<PasteBulkModalProps> = ({
                 takes precedence over the default below.
               </Text>
             </Flexbox>
-            <Select label="Default Board" value={targetBoard} setValue={setTargetBoard} options={options} />
+            <Select label="Default Board" value={targetBoard} setValue={setTargetBoard} options={boardOptions} />
             <BulkImportFormatHelp />
             <TextArea
               name="body"

@@ -17,25 +17,15 @@ interface UploadBulkModalProps {
   isOpen: boolean;
   setOpen: (open: boolean) => void;
   cubeID: string;
-  boardOptions?: { value: string; label: string }[];
+  // The cube's actual boards; any board (even Mainboard) can be deleted, so none is assumed.
+  boardOptions: { value: string; label: string }[];
   defaultBoard?: string;
 }
 
-const defaultBoardOptions = [
-  { value: 'mainboard', label: 'Mainboard' },
-  { value: 'maybeboard', label: 'Maybeboard' },
-];
-
-const UploadBulkModal: React.FC<UploadBulkModalProps> = ({
-  isOpen,
-  setOpen,
-  cubeID,
-  boardOptions,
-  defaultBoard = 'mainboard',
-}) => {
-  const options = boardOptions && boardOptions.length > 0 ? boardOptions : defaultBoardOptions;
+const UploadBulkModal: React.FC<UploadBulkModalProps> = ({ isOpen, setOpen, cubeID, boardOptions, defaultBoard }) => {
   // A stale edit board (e.g. a deleted board) must not be posted while the select displays another option.
-  const openingBoard = options.some((option) => option.value === defaultBoard) ? defaultBoard : options[0].value;
+  const openingBoard =
+    defaultBoard && boardOptions.some((option) => option.value === defaultBoard) ? defaultBoard : boardOptions[0].value;
   const [file, setFile] = useState<File | null>(null);
   const [fileContent, setFileContent] = useState<string>('');
   const [targetBoard, setTargetBoard] = useState(openingBoard);
@@ -106,7 +96,7 @@ const UploadBulkModal: React.FC<UploadBulkModalProps> = ({
             label="Default Board"
             value={targetBoard}
             setValue={setTargetBoard}
-            options={options}
+            options={boardOptions}
             className="mt-2"
           />
           <Input type="file" name="file" accept=".csv" onChange={handleFileChange} className="mt-2" />

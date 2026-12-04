@@ -27,10 +27,21 @@ describe.each([
     expect(screen.getByRole('combobox')).toHaveValue('tokens');
   });
 
-  it('falls back to mainboard without a defaultBoard', () => {
-    render(renderModal({ isOpen: true }));
+  it('falls back to the cube’s first board without a defaultBoard, even with no mainboard', () => {
+    render(
+      <Modal
+        isOpen
+        cubeID="cube"
+        setOpen={jest.fn()}
+        boardOptions={[
+          { value: 'sideboard', label: 'Sideboard' },
+          { value: 'tokens', label: 'Tokens' },
+        ]}
+      />,
+    );
 
-    expect(screen.getByRole('combobox')).toHaveValue('mainboard');
+    expect(screen.getByRole('combobox')).toHaveValue('sideboard');
+    expect(screen.queryByRole('option', { name: 'Mainboard' })).not.toBeInTheDocument();
   });
 
   it('re-syncs to defaultBoard each time it opens', () => {
