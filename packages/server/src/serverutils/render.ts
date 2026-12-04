@@ -252,6 +252,8 @@ interface ReactProps {
     hiddenDailyGames?: DailyGameKey[];
   };
   nitroPayEnabled?: boolean;
+  // The page component's name, e.g. CubeListPage; the ad telemetry reports by it.
+  pageName?: string;
   baseUrl?: string;
   captchaSiteKey?: string;
   csrfToken?: string;
@@ -324,6 +326,7 @@ const render = (
     }
 
     reactProps.nitroPayEnabled = process.env.NITROPAY_ENABLED === 'true';
+    reactProps.pageName = page;
     reactProps.baseUrl = getBaseUrl();
     reactProps.cdnBaseUrl = process.env.CDN_BASE_URL || '';
     reactProps.modelVersion = getServedModelVersion();

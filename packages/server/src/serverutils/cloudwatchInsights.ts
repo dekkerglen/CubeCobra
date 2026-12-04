@@ -27,9 +27,17 @@ export type InsightsRow = Record<string, string>;
  * Resolves the full log group name for the current environment. Server info/error logs
  * live under AWS_LOG_GROUP (e.g. `/cubecobra/production/server`) + `/info` or `/error`;
  * browser-reported client errors have their own group (AWS_CLIENT_ERROR_LOG_GROUP,
- * e.g. `/cubecobra/production/client/error`).
+ * e.g. `/cubecobra/production/client/error`), as does ad telemetry (AWS_AD_TELEMETRY_LOG_GROUP).
  */
-export const logGroupFor = (kind: 'info' | 'error' | 'clientError'): string => {
+export const logGroupFor = (kind: 'info' | 'error' | 'clientError' | 'adTelemetry'): string => {
+  if (kind === 'adTelemetry') {
+    const adGroup = process.env.AWS_AD_TELEMETRY_LOG_GROUP;
+    if (!adGroup) {
+      throw new Error('AWS_AD_TELEMETRY_LOG_GROUP is not set — cannot resolve the ad telemetry log group');
+    }
+    return adGroup;
+  }
+
   if (kind === 'clientError') {
     const clientGroup = process.env.AWS_CLIENT_ERROR_LOG_GROUP;
     if (!clientGroup) {

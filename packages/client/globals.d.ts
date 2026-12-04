@@ -7,7 +7,13 @@ declare global {
   interface Window {
     nitroAds: {
       createAd(id: string, options: NitroAdOptions): NitroAd | Promise<NitroAd> | Promise<NitroAd[]> | null;
+      addUserToken(token: string, type: 'PLAIN' | 'SHA-256'): void;
+      // Set by the SDK once it has decided whether the visitor blocks ads.
+      adBlock?: boolean;
     };
+    // The ad network's page-level events (nitroAds.loaded, nitroAds.adBlock, np.detect), buffered
+    // by main.pug from before the page's bundle loads. Read by utils/adTelemetry.
+    adSignals?: { type: string; detail?: { geo?: string; blocking?: boolean } }[];
     // Injected by the GA4 gtag.js snippet in main.pug. Absent in dev, on beta,
     // and when blocked by a privacy extension — callers must treat it as optional.
     gtag?: (command: 'event', eventName: string, params?: Record<string, unknown>) => void;
@@ -51,7 +57,7 @@ interface NitroAdOptions {
   renderVisibleOnly?: boolean;
   report?: ReportOptions;
   rewarded?: RewardedOptions;
-  sizes?: [string, string][];
+  sizes?: [number, number][];
   skipBidders?: string[];
   stickyStackLimit?: number;
   stickyStackOffset?: number;

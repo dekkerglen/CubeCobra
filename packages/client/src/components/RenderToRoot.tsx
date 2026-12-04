@@ -1,5 +1,7 @@
 import React, { ComponentType, ReactElement } from 'react';
 
+import { isAdFree } from '@utils/adsUtil';
+
 import { createRoot } from 'react-dom/client';
 
 // Global stylesheets. Imported here (RenderToRoot is on every page's entry graph) so Vite
@@ -17,6 +19,7 @@ import BaseUrlContext, { BaseUrlContextValue } from '../contexts/BaseUrlContext'
 import CaptchaContext from '../contexts/CaptchaContext';
 import { CSRFContextProvider } from '../contexts/CSRFContext';
 import UserContext, { UserContextValue } from '../contexts/UserContext';
+import { initAdTelemetry } from '../utils/adTelemetry';
 import { initErrorReporting } from '../utils/errorReporting';
 import ErrorBoundary from './ErrorBoundary';
 
@@ -28,6 +31,7 @@ declare global {
 
 export interface UniversalReactProps {
   nitroPayEnabled: boolean;
+  pageName: string;
   baseUrl: BaseUrlContextValue;
   cdnBaseUrl: string;
   user: UserContextValue;
@@ -61,6 +65,9 @@ const RenderToRoot = <P,>(Element: ComponentType<P>): ComponentType<P> => {
     // Install global error handlers (window.onerror / unhandledrejection) before we
     // render so we capture failures during the initial mount too.
     initErrorReporting();
+    if (reactProps.nitroPayEnabled && !isAdFree(reactProps.user?.roles)) {
+      initAdTelemetry(reactProps.pageName);
+    }
 
     // Mount once per page. In dev, Fast Refresh appends a self-import stamped with the module's
     // last hot-update time (`Page.tsx?t=...`), which the browser treats as a different module from

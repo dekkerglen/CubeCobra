@@ -86,6 +86,13 @@ export class ElasticBeanstalk extends Construct {
       retention: RetentionDays.ONE_MONTH,
     });
 
+    // Ad telemetry — sampled beacons collected via the /api/adtelemetry endpoint. Kept three months
+    // so ad changes can be compared against the weeks before them. Format: /cubecobra/{env}/client/ads
+    new LogGroup(this, 'AdTelemetryLogGroup', {
+      logGroupName: `/cubecobra/${props.environmentName}/client/ads`,
+      retention: RetentionDays.THREE_MONTHS,
+    });
+
     this.logGroup = infoLogGroup; // For compatibility
 
     this.application = new CfnApplication(scope, 'Application', {

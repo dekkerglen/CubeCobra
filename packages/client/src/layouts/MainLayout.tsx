@@ -4,6 +4,7 @@ import { isAdFree } from '@utils/adsUtil';
 import classNames from 'classnames';
 
 import Container from 'components/base/Container';
+import DesktopAnchor from 'components/DesktopAnchor';
 import { Flexbox } from 'components/base/Layout';
 import ResponsiveDiv from 'components/base/ResponsiveDiv';
 import ErrorBoundary from 'components/ErrorBoundary';
@@ -39,9 +40,8 @@ const MainLayout: React.FC<MainLayoutProps> = ({
       // only ask for consent if the user has ads enabled
       return !isAdFree(user.roles);
     } else if (user.consentToHashedEmail === true) {
-      // @ts-expect-error: 'nitroAds' may not exist on the 'window' object in some environments
-      if (window.nitroAds && window.nitroAds.addUserToken) {
-        // @ts-expect-error: 'nitroAds' may not exist on the 'window' object in some environments
+      // main.pug's stub queues the token until the SDK loads; without ads there is no stub.
+      if (window.nitroAds) {
         window.nitroAds.addUserToken(user.email_token, 'SHA-256');
       }
     }
@@ -97,6 +97,11 @@ const MainLayout: React.FC<MainLayoutProps> = ({
       {!noAds && (
         <ResponsiveDiv baseVisible lg>
           <MobileBanner placementId="mobile-banner" />
+        </ResponsiveDiv>
+      )}
+      {!noAds && (
+        <ResponsiveDiv lg>
+          <DesktopAnchor placementId="desktop-anchor" />
         </ResponsiveDiv>
       )}
     </Flexbox>

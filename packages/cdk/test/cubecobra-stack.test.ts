@@ -172,6 +172,8 @@ test('Logs Insights StartQuery is limited to the log groups the admin dashboards
       `${base}/server/error:*`,
       `${base}/client/error`,
       `${base}/client/error:*`,
+      `${base}/client/ads`,
+      `${base}/client/ads:*`,
     ].sort(),
   );
 });

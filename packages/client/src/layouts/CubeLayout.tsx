@@ -110,16 +110,22 @@ const CubeLayout: React.FC<CubeLayoutProps> = ({
               <div className={classNames('flex-1 flex flex-col min-w-0', bannerTheme)}>
                 <CubeHero cube={cube} minified={!showFullHero} activeLink={activeLink} />
                 <MobileSubNav cube={cube} activeLink={activeLink} />
-                <Banner />
-                <MobileRectangle placementId="cube-mobile-rect" className="pt-2 px-2" />
-                <div className="px-2">
-                  <CubeLayoutInner>{children}</CubeLayoutInner>
+                {/* The rail starts under the hero, beside the page content. */}
+                <div className="flex flex-grow">
+                  <div className="flex-1 min-w-0">
+                    <Banner />
+                    {/* Above the draft it only pushes the pack down. */}
+                    {!fullScreen && <MobileRectangle placementId="cube-mobile-rect" className="pt-2 px-2" />}
+                    <div className="px-2">
+                      <CubeLayoutInner>{children}</CubeLayoutInner>
+                    </div>
+                  </div>
+                  <ResponsiveDiv xxl className="px-2 py-2 min-w-fit">
+                    <SideBanner placementId="cube-right-rail" />
+                  </ResponsiveDiv>
                 </div>
               </div>
               {rightSidebar}
-              <ResponsiveDiv xxl className="px-2 py-2 min-w-fit">
-                <SideBanner placementId="cube-right-rail" />
-              </ResponsiveDiv>
             </div>
             <CubeBottomNav cube={cube} activeLink={activeLink} />
           </CubeContextProvider>

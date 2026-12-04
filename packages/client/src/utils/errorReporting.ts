@@ -72,7 +72,7 @@ const IGNORED_MESSAGE_RE =
   /^(Load failed|Failed to fetch|NetworkError when attempting to fetch|Fetch is aborted|The user aborted|The operation was aborted|AbortError|signal is aborted without reason|status -> 0|The I\/O read operation failed|NotReadableError|Loading chunk \d+ failed|The play\(\) request was interrupted|The fetching process for the media resource was aborted|Media resource .* could not be decoded|(Uncaught )?(SyntaxError: )?(Unexpected token '<'|expected expression, got '<'))/i;
 
 // Headless/automation browsers stub out canvas/audio and generate spurious errors.
-const BOT_UA_RE = /Lightpanda|HeadlessChrome|PhantomJS|puppeteer|bot\b|crawler|spider/i;
+export const BOT_UA_RE = /Lightpanda|HeadlessChrome|PhantomJS|puppeteer|bot\b|crawler|spider/i;
 
 // Our first-party origin (pages on cubecobra.com, bundles on assets.cubecobra.com).
 // Match on the URL's *host*, not a substring: ad wrappers embed our URL in their

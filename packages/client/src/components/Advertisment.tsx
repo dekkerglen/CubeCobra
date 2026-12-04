@@ -11,12 +11,13 @@ interface MediaTypes {
 }
 
 interface SizeTypes {
-  banner: [string, string][];
-  side: [string, string][];
-  wideSide: [string, string][];
-  mobile: [string, string][];
-  rectangle: [string, string][];
-  video: [string, string][];
+  banner: [number, number][];
+  side: [number, number][];
+  wideSide: [number, number][];
+  mobile: [number, number][];
+  leaderboard: [number, number][];
+  rectangle: [number, number][];
+  video: [number, number][];
 }
 
 export interface AdvertismentProps {
@@ -50,24 +51,30 @@ const mediaTypes: MediaTypes = {
 
 const sizeTypes: SizeTypes = {
   banner: [
-    ['970', '250'],
-    ['970', '90'],
-    ['728', '90'],
+    [970, 250],
+    [970, 90],
+    [728, 90],
   ],
-  side: [['160', '600']],
+  side: [[160, 600]],
   wideSide: [
-    ['300', '600'],
-    ['160', '600'],
-    ['300', '250'],
+    [300, 600],
+    [160, 600],
+    [300, 250],
   ],
-  mobile: [['320', '50']],
-  rectangle: [['300', '250']],
-  video: [['300', '250']],
+  mobile: [
+    [320, 50],
+    [300, 50],
+  ],
+  leaderboard: [[728, 90]],
+  rectangle: [[300, 250]],
+  video: [[300, 250]],
 };
 
 const Advertisment: React.FC<AdvertismentProps> = ({
   placementId,
-  refreshLimit = 10,
+  // Refreshes only run while the slot is in view, so the cap only bites on long visits like drafts.
+  // Not 0: NitroPay's docs don't say what 0 means. 240 is two hours at the 30 second refresh time.
+  refreshLimit = 240,
   refreshTime = 30,
   position = 'fixed-bottom-left',
   wording = 'Report Ad',

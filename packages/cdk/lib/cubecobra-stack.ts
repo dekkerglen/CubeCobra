@@ -173,13 +173,14 @@ export class CubeCobraStack extends cdk.Stack {
 
     // StartQuery is what reads log data, and it is authorized per log group, so limit it to the
     // groups the admin dashboards query (serverutils/cloudwatchInsights.ts logGroupFor():
-    // `${AWS_LOG_GROUP}/info`, `${AWS_LOG_GROUP}/error` and AWS_CLIENT_ERROR_LOG_GROUP, all set in
-    // createEnvironmentVariables below). Both ARN forms are listed because the log-group ARN is
-    // reported both with and without the trailing `:*`.
+    // `${AWS_LOG_GROUP}/info`, `${AWS_LOG_GROUP}/error`, AWS_CLIENT_ERROR_LOG_GROUP and
+    // AWS_AD_TELEMETRY_LOG_GROUP, all set in createEnvironmentVariables below). Both ARN forms are
+    // listed because the log-group ARN is reported both with and without the trailing `:*`.
     const insightsLogGroups = [
       `/cubecobra/${params.environmentName}/server/info`,
       `/cubecobra/${params.environmentName}/server/error`,
       `/cubecobra/${params.environmentName}/client/error`,
+      `/cubecobra/${params.environmentName}/client/ads`,
     ];
     role.addToPolicy(
       new iam.PolicyStatement({
@@ -445,6 +446,7 @@ function createEnvironmentVariables(
     AWS_LOG_GROUP: `/cubecobra/${params.environmentName}/server`,
     AWS_LOG_STREAM: 'application',
     AWS_CLIENT_ERROR_LOG_GROUP: `/cubecobra/${params.environmentName}/client/error`,
+    AWS_AD_TELEMETRY_LOG_GROUP: `/cubecobra/${params.environmentName}/client/ads`,
     AWS_REGION: props?.env?.region || '',
     CLOUDWATCH_ENABLED: params.environmentName === 'local' ? 'false' : 'true',
     CUBECOBRA_VERSION: params.version,
