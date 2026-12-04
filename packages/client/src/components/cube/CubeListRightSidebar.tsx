@@ -3,9 +3,12 @@ import React, { useContext } from 'react';
 import { ArrowSwitchIcon, ChevronRightIcon, MoveToTopIcon, SidebarExpandIcon, XIcon } from '@primer/octicons-react';
 import classNames from 'classnames';
 
+import { isAdFree } from '@utils/adsUtil';
+
 import ScrollShadowContainer from 'components/base/ScrollShadowContainer';
 import Tooltip from 'components/base/Tooltip';
 import DisplayContext from 'contexts/DisplayContext';
+import UserContext from 'contexts/UserContext';
 import useStickyPanelHeight from 'hooks/useStickyPanelHeight';
 
 import CubeListEditSidebar from './CubeListEditSidebar';
@@ -24,8 +27,13 @@ interface SidebarPanelProps {
 
 // Sticky panel shared by the mobile and desktop sidebars. The header sits outside the scroll area so
 // it stays reachable however far the content is scrolled.
-const SidebarPanel: React.FC<SidebarPanelProps> = ({ title, onClose, actions, children }) => {
+export const SidebarPanel: React.FC<SidebarPanelProps> = ({ title, onClose, actions, children }) => {
   const panelRef = useStickyPanelHeight<HTMLDivElement>();
+  const user = useContext(UserContext);
+  // Fixed bottom ads (the floating video, the handheld anchor, partner adhesion units) open and close on
+  // their own, so the room for them is reserved whenever ads can show rather than tracked, or the
+  // controls would shift under the user.
+  const reserveAdSpace = !isAdFree(user?.roles);
 
   return (
     <div ref={panelRef} className="sticky top-0 h-screen flex flex-col overflow-hidden">
@@ -49,7 +57,9 @@ const SidebarPanel: React.FC<SidebarPanelProps> = ({ title, onClose, actions, ch
       {/* Content */}
       <div className="flex-1 min-h-0">
         <ScrollShadowContainer>
-          <div className="w-80 max-w-full p-4">{children}</div>
+          <div className={classNames('w-80 max-w-full p-4', { 'pb-[100px] lg:pb-[200px]': reserveAdSpace })}>
+            {children}
+          </div>
         </ScrollShadowContainer>
       </div>
     </div>
