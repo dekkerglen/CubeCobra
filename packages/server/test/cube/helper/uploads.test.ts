@@ -192,7 +192,7 @@ describe('Bulk Upload', () => {
       );
 
       // The whole CSV string (not a line-parsed subset) must reach CSVtoCards.
-      expect(cubefn.CSVtoCards).toHaveBeenCalledWith(csvContent);
+      expect(cubefn.CSVtoCards).toHaveBeenCalledWith(csvContent, 'mainboard');
       expect(render.render).toHaveBeenCalledWith(
         expect.anything(),
         expect.anything(),
@@ -203,6 +203,24 @@ describe('Bulk Upload', () => {
           missing: [],
         }),
       );
+    });
+
+    it('should pass the selected board to CSVtoCards as the default board', async () => {
+      const owner = createUser();
+      const cube = createCube({ owner });
+      const csvContent = 'name\nLightning Bolt';
+
+      setupBasicMocks();
+      (cubefn.CSVtoCards as jest.Mock).mockReturnValue({ newCards: [], newMaybe: [], cardsByBoard: {}, missing: [] });
+
+      await bulkUpload(
+        { user: owner, flash: flashMock, params: { id: cube.id }, body: { board: 'tokens' } } as any,
+        {} as any,
+        csvContent,
+        cube,
+      );
+
+      expect(cubefn.CSVtoCards).toHaveBeenCalledWith(csvContent, 'tokens');
     });
 
     it('should handle CSV upload with added and missing cards', async () => {

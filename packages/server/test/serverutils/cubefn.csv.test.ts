@@ -437,3 +437,19 @@ describe('CSV import/export — voucher contents', () => {
     expect(() => CSVtoCards(csv)).toThrow(IMPORT_TOO_LARGE_MESSAGE);
   });
 });
+
+describe('CSVtoCards — default board', () => {
+  it('puts rows without a board column on the given default board', () => {
+    const { cardsByBoard } = CSVtoCards('name\nLightning Bolt\nCounterspell', 'tokens');
+
+    expect(cardsByBoard.tokens).toHaveLength(2);
+    expect(cardsByBoard.mainboard).toBeUndefined();
+  });
+
+  it('puts rows with a blank board cell on the given default board', () => {
+    const { cardsByBoard } = CSVtoCards('name,board\nLightning Bolt,\nCounterspell,maybeboard', 'tokens');
+
+    expect(cardsByBoard.tokens).toHaveLength(1);
+    expect(cardsByBoard.maybeboard).toHaveLength(1);
+  });
+});

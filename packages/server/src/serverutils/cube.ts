@@ -150,7 +150,7 @@ async function updateCubeAndBlog(
 async function bulkUpload(req: Request, res: Response, list: string, cube: Cube) {
   const cards = await cubeDao.getCards(cube.id);
 
-  // The default board for plain text imports comes from the request body
+  // The board for plain-text lines, and for CSV rows that don't name one, comes from the request body
   const defaultBoard = req.body.board || 'mainboard';
 
   const lines = list.match(/[^\r\n]+/g);
@@ -164,8 +164,8 @@ async function bulkUpload(req: Request, res: Response, list: string, cube: Cube)
     // plain text, which then fails to parse quoted names containing commas.
     const isCSV = /(^|,)\s*"?name"?\s*(,|$)/i.test(lines[0]);
     if (isCSV) {
-      // upload is in CSV format - CSVtoCards handles board assignment via "board" / "maybeboard" columns
-      const { cardsByBoard, missing: csvMissing } = CSVtoCards(list);
+      // upload is in CSV format - the "board" / "maybeboard" columns win; other rows go to the selected board
+      const { cardsByBoard, missing: csvMissing } = CSVtoCards(list, defaultBoard);
       missing = csvMissing;
 
       for (const [boardName, boardCards] of Object.entries(cardsByBoard)) {
