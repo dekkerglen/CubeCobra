@@ -42,7 +42,7 @@ const Banner: React.FC<BannerProps> = ({ className }) => {
 
   return (
     <Flexbox direction="row" justify="between" gap="2" className={`${className}`}>
-      <ResponsiveDiv lg className="flex-grow pt-2">
+      <ResponsiveDiv lg className="flex-grow min-w-0 pt-2">
         <Advertisment placementId="banner" media="desktop" size="banner" />
       </ResponsiveDiv>
       <ResponsiveDiv xxxl className="pb-8 pt-2">
