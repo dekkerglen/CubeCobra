@@ -33,7 +33,9 @@ const dollars = (value: number | null): string => (value === null ? DASH : `$${v
 const auctions = (m: AdMetrics): number => m.requests - m.skipped - m.cancelled;
 // Refresh fills have no request event, so they're left out of the fill rate.
 const fillRate = (m: AdMetrics): number | null => ratio(m.filled - m.refreshFilled, auctions(m));
-const avgCpm = (revenue: number, filled: number): number | null => ratio(revenue * 1000, filled);
+// Fills with no price add nothing to revenue, so CPMs average over priced fills only.
+const avgCpm = (revenue: number, filled: number, unpriced: number): number | null =>
+  ratio(revenue * 1000, filled - unpriced);
 const rpm = (m: AdMetrics): number | null => ratio(m.revenue * 1000, m.pageviews);
 
 const Stat: React.FC<{ label: string; value: string }> = ({ label, value }) => (
@@ -61,9 +63,10 @@ const audienceHeaders = (label: string) => [
   'Pageviews',
   'Imp / PV',
   'Fill rate',
+  'Unpriced',
   'Avg CPM',
-  'Est. RPM',
-  'Est. revenue',
+  'Priced RPM',
+  'Priced revenue',
 ];
 
 const audienceRows = (label: string, rows: AdBreakdownRow[]) =>
@@ -72,9 +75,10 @@ const audienceRows = (label: string, rows: AdBreakdownRow[]) =>
     Pageviews: count(row.pageviews),
     'Imp / PV': decimal(ratio(row.filled, row.pageviews)),
     'Fill rate': percent(fillRate(row)),
-    'Avg CPM': dollars(avgCpm(row.revenue, row.filled)),
-    'Est. RPM': dollars(rpm(row)),
-    'Est. revenue': dollars(row.revenue),
+    Unpriced: percent(ratio(row.unpricedFilled, row.filled)),
+    'Avg CPM': dollars(avgCpm(row.revenue, row.filled, row.unpricedFilled)),
+    'Priced RPM': dollars(rpm(row)),
+    'Priced revenue': dollars(row.revenue),
   }));
 
 const AdsTab: React.FC = () => {
@@ -114,12 +118,13 @@ const AdsTab: React.FC = () => {
     const t = r.totals;
     const win = Number(windowMinutes);
     const labels = r.points.map((p) => formatBucketLabel(p.t, win));
-    const splitRows = (label: string, parts: { name: string; filled: number; revenue: number }[]) =>
-      parts.map(({ name, filled, revenue }) => ({
+    const splitRows = (label: string, parts: { name: string; filled: number; unpriced: number; revenue: number }[]) =>
+      parts.map(({ name, filled, unpriced, revenue }) => ({
         [label]: name,
         Impressions: count(filled),
-        'Avg CPM': dollars(avgCpm(revenue, filled)),
-        'Est. revenue': dollars(revenue),
+        Unpriced: percent(ratio(unpriced, filled)),
+        'Avg CPM': dollars(avgCpm(revenue, filled, unpriced)),
+        'Priced revenue': dollars(revenue),
       }));
 
     return (
@@ -130,9 +135,10 @@ const AdsTab: React.FC = () => {
           <Stat label="Ad blocked" value={percent(ratio(t.adBlock, t.pageviews))} />
           <Stat label="Impressions / pageview" value={decimal(ratio(t.filled, t.pageviews))} />
           <Stat label="Fill rate" value={percent(fillRate(t))} />
-          <Stat label="Avg CPM" value={dollars(avgCpm(t.revenue, t.filled))} />
-          <Stat label="Est. RPM" value={dollars(rpm(t))} />
-          <Stat label="Est. revenue" value={dollars(t.revenue)} />
+          <Stat label="Unpriced impressions" value={percent(ratio(t.unpricedFilled, t.filled))} />
+          <Stat label="Avg CPM" value={dollars(avgCpm(t.revenue, t.filled, t.unpricedFilled))} />
+          <Stat label="Priced RPM" value={dollars(rpm(t))} />
+          <Stat label="Priced revenue" value={dollars(t.revenue)} />
         </Flexbox>
         {truncated && (
           <Text sm className="text-text-red">
@@ -154,11 +160,11 @@ const AdsTab: React.FC = () => {
           </div>
           <div className="min-w-[280px] flex-1">
             <Text sm semibold>
-              Est. revenue
+              Priced revenue
             </Text>
             <LineChart
               labels={labels}
-              datasets={[{ label: 'Est. revenue', data: r.points.map((p) => p.revenue), color: colorForIndex(2) }]}
+              datasets={[{ label: 'Priced revenue', data: r.points.map((p) => p.revenue), color: colorForIndex(2) }]}
             />
           </div>
         </Flexbox>
@@ -177,8 +183,9 @@ const AdsTab: React.FC = () => {
               'Timed out',
               'Blocked',
               'From refresh',
+              'Unpriced',
               'Avg CPM',
-              'Est. revenue',
+              'Priced revenue',
             ]}
             rows={r.byPlacement.map((row) => ({
               Placement: row.key,
@@ -187,20 +194,22 @@ const AdsTab: React.FC = () => {
               'Timed out': percent(ratio(row.timedOut, auctions(row))),
               Blocked: percent(ratio(row.blocked, auctions(row))),
               'From refresh': percent(ratio(row.refreshFilled, row.filled)),
-              'Avg CPM': dollars(avgCpm(row.revenue, row.filled)),
-              'Est. revenue': dollars(row.revenue),
+              Unpriced: percent(ratio(row.unpricedFilled, row.filled)),
+              'Avg CPM': dollars(avgCpm(row.revenue, row.filled, row.unpricedFilled)),
+              'Priced revenue': dollars(row.revenue),
             }))}
           />
         </Section>
         <Section title="By size">
           <Table
-            headers={['Placement', 'Size', 'Impressions', 'Avg CPM', 'Est. revenue']}
+            headers={['Placement', 'Size', 'Impressions', 'Unpriced', 'Avg CPM', 'Priced revenue']}
             rows={r.bySize.map((row) => ({
               Placement: row.placement,
               Size: row.size,
               Impressions: count(row.filled),
-              'Avg CPM': dollars(avgCpm(row.revenue, row.filled)),
-              'Est. revenue': dollars(row.revenue),
+              Unpriced: percent(ratio(row.unpricedFilled, row.filled)),
+              'Avg CPM': dollars(avgCpm(row.revenue, row.filled, row.unpricedFilled)),
+              'Priced revenue': dollars(row.revenue),
             }))}
           />
         </Section>
@@ -209,19 +218,29 @@ const AdsTab: React.FC = () => {
         </Section>
         <Section title="Hashed email">
           <Table
-            headers={['Hashed email', 'Impressions', 'Avg CPM', 'Est. revenue']}
+            headers={['Hashed email', 'Impressions', 'Unpriced', 'Avg CPM', 'Priced revenue']}
             rows={splitRows('Hashed email', [
-              { name: 'With', filled: t.hashedFilled, revenue: t.hashedRevenue },
-              { name: 'Without', filled: t.filled - t.hashedFilled, revenue: t.revenue - t.hashedRevenue },
+              { name: 'With', filled: t.hashedFilled, unpriced: t.hashedUnpriced, revenue: t.hashedRevenue },
+              {
+                name: 'Without',
+                filled: t.filled - t.hashedFilled,
+                unpriced: t.unpricedFilled - t.hashedUnpriced,
+                revenue: t.revenue - t.hashedRevenue,
+              },
             ])}
           />
         </Section>
         <Section title="Refreshes">
           <Table
-            headers={['Load', 'Impressions', 'Avg CPM', 'Est. revenue']}
+            headers={['Load', 'Impressions', 'Unpriced', 'Avg CPM', 'Priced revenue']}
             rows={splitRows('Load', [
-              { name: 'First', filled: t.filled - t.refreshFilled, revenue: t.revenue - t.refreshRevenue },
-              { name: 'Refresh', filled: t.refreshFilled, revenue: t.refreshRevenue },
+              {
+                name: 'First',
+                filled: t.filled - t.refreshFilled,
+                unpriced: t.unpricedFilled - t.refreshUnpriced,
+                revenue: t.revenue - t.refreshRevenue,
+              },
+              { name: 'Refresh', filled: t.refreshFilled, unpriced: t.refreshUnpriced, revenue: t.refreshRevenue },
             ])}
           />
         </Section>

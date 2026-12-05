@@ -81,17 +81,26 @@ export const beaconRows = (beacon: AdTelemetryBeacon): AdTelemetryRow[] => {
         skipped: scale(p.skipped),
         cancelled: scale(p.cancelled),
         late: scale(p.late),
+        unpricedFilled: scale(p.unpricedFilled),
         revenue: revenue(p.cpmSum),
         refreshFilled: scale(p.refreshFilled),
+        refreshUnpriced: scale(p.refreshUnpriced),
         refreshRevenue: revenue(p.refreshCpmSum),
         hashedFilled: scale(p.hashedFilled),
+        hashedUnpriced: scale(p.hashedUnpriced),
         hashedRevenue: revenue(p.hashedCpmSum),
       }),
     );
   }
 
   for (const s of beacon.sizes) {
-    rows.push(row('size', s.placement, s.size, { filled: scale(s.filled), revenue: revenue(s.cpmSum) }));
+    rows.push(
+      row('size', s.placement, s.size, {
+        filled: scale(s.filled),
+        unpricedFilled: scale(s.unpricedFilled),
+        revenue: revenue(s.cpmSum),
+      }),
+    );
   }
 
   return rows;

@@ -14,10 +14,13 @@ const placement = {
   skipped: 0,
   cancelled: 0,
   late: 0,
+  unpricedFilled: 1,
   cpmSum: 3,
   refreshFilled: 1,
+  refreshUnpriced: 0,
   refreshCpmSum: 1,
   hashedFilled: 0,
+  hashedUnpriced: 0,
   hashedCpmSum: 0,
 };
 
@@ -29,7 +32,7 @@ const beacon = (overrides: Partial<AdTelemetryBeacon> = {}): AdTelemetryBeacon =
   sdk: 'loaded',
   geo: 'US',
   placements: [placement],
-  sizes: [{ placement: 'banner', size: '728x90', filled: 2, cpmSum: 3 }],
+  sizes: [{ placement: 'banner', size: '728x90', filled: 2, unpricedFilled: 1, cpmSum: 3 }],
   ...overrides,
 });
 
@@ -46,11 +49,14 @@ describe('beaconRows', () => {
         placement: 'banner',
         requests: 12,
         filled: 8,
+        unpricedFilled: 4,
         revenue: 0.012,
         refreshRevenue: 0.004,
       }),
     );
-    expect(size).toEqual(expect.objectContaining({ kind: 'size', adSize: '728x90', filled: 8, revenue: 0.012 }));
+    expect(size).toEqual(
+      expect.objectContaining({ kind: 'size', adSize: '728x90', filled: 8, unpricedFilled: 4, revenue: 0.012 }),
+    );
   });
 
   it('counts the page view only in a page view’s first beacon', () => {

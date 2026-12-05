@@ -7,6 +7,8 @@ import { ipKey } from 'serverutils/rateLimiters';
 import { Request, Response } from '../../../types/express';
 
 const count = Joi.number().min(0).max(100_000).required();
+// Added after launch; tabs still running an older bundle don't send it.
+const laterCount = Joi.number().min(0).max(100_000).default(0);
 const cpmSum = Joi.number().min(0).max(1_000_000).required();
 const placement = Joi.string()
   .pattern(/^[\w-]{1,64}$/)
@@ -24,10 +26,13 @@ const PlacementSchema = Joi.object({
   skipped: count,
   cancelled: count,
   late: count,
+  unpricedFilled: laterCount,
   cpmSum,
   refreshFilled: count,
+  refreshUnpriced: laterCount,
   refreshCpmSum: cpmSum,
   hashedFilled: count,
+  hashedUnpriced: laterCount,
   hashedCpmSum: cpmSum,
 });
 
@@ -37,6 +42,7 @@ const SizeSchema = Joi.object({
     .pattern(/^\d{1,4}x\d{1,4}$/)
     .required(),
   filled: count,
+  unpricedFilled: laterCount,
   cpmSum,
 });
 

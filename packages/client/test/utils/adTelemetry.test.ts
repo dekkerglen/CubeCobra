@@ -97,8 +97,8 @@ describe('createAdCollector', () => {
       }),
     ]);
     expect(beacon.sizes).toEqual([
-      { placement: 'mobile-banner', size: '320x50', filled: 1, cpmSum: 1.5 },
-      { placement: 'mobile-banner', size: '300x50', filled: 1, cpmSum: 0.5 },
+      { placement: 'mobile-banner', size: '320x50', filled: 1, unpricedFilled: 0, cpmSum: 1.5 },
+      { placement: 'mobile-banner', size: '300x50', filled: 1, unpricedFilled: 0, cpmSum: 0.5 },
     ]);
   });
 
@@ -120,6 +120,23 @@ describe('createAdCollector', () => {
     c.onRendered({ id: 'banner', adInfo: { cpm: 2, width: 728, height: 90 } });
     c.flush();
     expect(c.sent[0].placements).toEqual([]);
+  });
+
+  it('counts a fill without a price as an unpriced impression', () => {
+    const c = collector();
+    c.onResult({ id: 'banner', requestId: 'r1', status: 'timeout' });
+    c.onRendered({ id: 'banner', requestId: 'r1', late: true, adInfo: { width: 970, height: 90 } });
+    c.onResult({ id: 'banner', status: 'filled', adInfo: { cpm: 0, width: 728, height: 90 } });
+    c.onResult({ id: 'banner', status: 'filled', adInfo: { cpm: 1.2, width: 728, height: 90 } });
+    c.flush();
+
+    expect(c.sent[0].placements[0]).toEqual(
+      expect.objectContaining({ filled: 3, unpricedFilled: 2, late: 1, cpmSum: 1.2 }),
+    );
+    expect(c.sent[0].sizes).toEqual([
+      { placement: 'banner', size: '970x90', filled: 1, unpricedFilled: 1, cpmSum: 0 },
+      { placement: 'banner', size: '728x90', filled: 2, unpricedFilled: 1, cpmSum: 1.2 },
+    ]);
   });
 
   it('caps implausible CPMs', () => {

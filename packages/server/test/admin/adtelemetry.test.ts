@@ -13,7 +13,7 @@ describe('buildAdReport', () => {
       revenueTotal: '0.09',
     },
     { dims: 'placement|CardPage|desktop|banner|-', requestsTotal: '60', filledTotal: '40', revenueTotal: '0.2' },
-    { dims: 'size|CardPage|desktop|banner|728x90', filledTotal: '40', revenueTotal: '0.2' },
+    { dims: 'size|CardPage|desktop|banner|728x90', filledTotal: '40', unpricedFilledTotal: '10', revenueTotal: '0.2' },
   ];
   const geoRows: InsightsRow[] = [
     { kind: 'page', geo: 'US', pageviewsTotal: '120' },
@@ -40,7 +40,9 @@ describe('buildAdReport', () => {
   it('ranks placements by revenue and keeps sizes separate', () => {
     const report = buildAdReport(mainRows, geoRows);
     expect(report.byPlacement.map((row) => row.key)).toEqual(['banner', 'mobile-banner']);
-    expect(report.bySize).toEqual([{ placement: 'banner', size: '728x90', filled: 40, revenue: 0.2 }]);
+    expect(report.bySize).toEqual([
+      { placement: 'banner', size: '728x90', filled: 40, unpricedFilled: 10, revenue: 0.2 },
+    ]);
   });
 
   it('builds the country breakdown from its own query, skipping size rows', () => {

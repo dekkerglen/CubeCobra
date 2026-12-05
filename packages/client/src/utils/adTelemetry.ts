@@ -87,10 +87,13 @@ const emptyCounts = (placement: string): AdPlacementCounts => ({
   skipped: 0,
   cancelled: 0,
   late: 0,
+  unpricedFilled: 0,
   cpmSum: 0,
   refreshFilled: 0,
+  refreshUnpriced: 0,
   refreshCpmSum: 0,
   hashedFilled: 0,
+  hashedUnpriced: 0,
   hashedCpmSum: 0,
 });
 
@@ -125,22 +128,28 @@ export const createAdCollector = ({ page, device, rate, readSignals, readAdBlock
   const recordFill = (counts: AdPlacementCounts, detail: NitroEventDetail, refresh: boolean) => {
     const rawCpm = Number(detail.adInfo?.cpm);
     const cpm = Number.isFinite(rawCpm) ? Math.min(Math.max(rawCpm, 0), MAX_CPM) : 0;
+    // Some fills come with no price (mostly late ones); they still count as impressions.
+    const unpriced = cpm > 0 ? 0 : 1;
     counts.filled += 1;
+    counts.unpricedFilled += unpriced;
     counts.cpmSum += cpm;
     if (refresh) {
       counts.refreshFilled += 1;
+      counts.refreshUnpriced += unpriced;
       counts.refreshCpmSum += cpm;
     }
     if (detail.adInfo?.hashedEmail) {
       counts.hashedFilled += 1;
+      counts.hashedUnpriced += unpriced;
       counts.hashedCpmSum += cpm;
     }
     const { width, height } = detail.adInfo ?? {};
     if (width && height) {
       const size = `${Math.round(width)}x${Math.round(height)}`;
       const key = `${counts.placement}|${size}`;
-      const entry = sizes.get(key) ?? { placement: counts.placement, size, filled: 0, cpmSum: 0 };
+      const entry = sizes.get(key) ?? { placement: counts.placement, size, filled: 0, unpricedFilled: 0, cpmSum: 0 };
       entry.filled += 1;
+      entry.unpricedFilled += unpriced;
       entry.cpmSum += cpm;
       sizes.set(key, entry);
     }

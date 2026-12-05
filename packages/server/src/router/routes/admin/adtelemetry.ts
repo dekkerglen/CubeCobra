@@ -80,8 +80,9 @@ export const buildAdReport = (mainRows: InsightsRow[], geoRows: InsightsRow[]): 
     const { kind, page, device, placement, adSize } = splitDims(row.dims ?? '');
     if (kind === 'size') {
       const key = `${placement}|${adSize}`;
-      const entry = sizes.get(key) ?? { placement, size: adSize, filled: 0, revenue: 0 };
+      const entry = sizes.get(key) ?? { placement, size: adSize, filled: 0, unpricedFilled: 0, revenue: 0 };
       entry.filled += metrics.filled;
+      entry.unpricedFilled += metrics.unpricedFilled;
       entry.revenue += metrics.revenue;
       sizes.set(key, entry);
       continue;

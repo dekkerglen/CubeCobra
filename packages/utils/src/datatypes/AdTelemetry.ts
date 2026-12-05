@@ -22,7 +22,9 @@ export const AD_RESULT_COUNTERS = {
 export type AdResultCounter = (typeof AD_RESULT_COUNTERS)[keyof typeof AD_RESULT_COUNTERS];
 
 // One placement's activity since the page's previous beacon. CPMs are summed so the server can
-// turn them into revenue (a CPM is the price of a thousand impressions).
+// turn them into revenue (a CPM is the price of a thousand impressions). Some fills arrive with no
+// price (mostly late ones); they count in filled and again in the matching unpriced counter, so
+// average CPMs can leave them out.
 export type AdPlacementCounts = {
   placement: string;
   requests: number;
@@ -31,10 +33,13 @@ export type AdPlacementCounts = {
   refreshRequests: number;
   // Filled after NitroPay had already reported the request unfilled; also counted in filled.
   late: number;
+  unpricedFilled: number;
   cpmSum: number;
   refreshFilled: number;
+  refreshUnpriced: number;
   refreshCpmSum: number;
   hashedFilled: number;
+  hashedUnpriced: number;
   hashedCpmSum: number;
 } & Record<AdResultCounter, number>;
 
@@ -42,6 +47,7 @@ export interface AdSizeCounts {
   placement: string;
   size: string;
   filled: number;
+  unpricedFilled: number;
   cpmSum: number;
 }
 
@@ -59,7 +65,7 @@ export interface AdTelemetryBeacon {
 }
 
 // The metrics every logged row may carry, already scaled by the sampling rate. Revenue is the
-// bidders' gross price, before the ad network's fee.
+// bidders' gross price, before the ad network's fee, and only covers fills that came with a price.
 export const AD_METRICS = [
   'pageviews',
   'sdkLoaded',
@@ -74,10 +80,13 @@ export const AD_METRICS = [
   'skipped',
   'cancelled',
   'late',
+  'unpricedFilled',
   'revenue',
   'refreshFilled',
+  'refreshUnpriced',
   'refreshRevenue',
   'hashedFilled',
+  'hashedUnpriced',
   'hashedRevenue',
 ] as const;
 export type AdMetric = (typeof AD_METRICS)[number];
@@ -93,6 +102,7 @@ export interface AdSizeRow {
   placement: string;
   size: string;
   filled: number;
+  unpricedFilled: number;
   revenue: number;
 }
 

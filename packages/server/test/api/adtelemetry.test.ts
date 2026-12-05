@@ -34,14 +34,17 @@ const validBeacon = () => ({
       skipped: 0,
       cancelled: 0,
       late: 0,
+      unpricedFilled: 0,
       cpmSum: 0.4,
       refreshFilled: 0,
+      refreshUnpriced: 0,
       refreshCpmSum: 0,
       hashedFilled: 0,
+      hashedUnpriced: 0,
       hashedCpmSum: 0,
     },
   ],
-  sizes: [{ placement: 'mobile-banner', size: '320x50', filled: 1, cpmSum: 0.4 }],
+  sizes: [{ placement: 'mobile-banner', size: '320x50', filled: 1, unpricedFilled: 0, cpmSum: 0.4 }],
 });
 
 describe('adTelemetryHandler', () => {
@@ -58,6 +61,17 @@ describe('adTelemetryHandler', () => {
     expect(adTelemetry.report).toHaveBeenCalledWith(validBeacon());
     expect(req.body).toBeUndefined();
     expect(res.status).toHaveBeenCalledWith(204);
+  });
+
+  it('fills in the unpriced counts a beacon from an older bundle leaves out', () => {
+    const beacon = validBeacon();
+    const { unpricedFilled, refreshUnpriced, hashedUnpriced, ...oldPlacement } = beacon.placements[0]!;
+    const { unpricedFilled: sizeUnpriced, ...oldSize } = beacon.sizes[0]!;
+
+    adTelemetryHandler({ body: { ...beacon, placements: [oldPlacement], sizes: [oldSize] } } as any, makeRes());
+
+    expect([unpricedFilled, refreshUnpriced, hashedUnpriced, sizeUnpriced]).toEqual([0, 0, 0, 0]);
+    expect(adTelemetry.report).toHaveBeenCalledWith(validBeacon());
   });
 
   it('drops a malformed beacon but still answers 204', () => {
