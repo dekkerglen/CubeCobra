@@ -4,7 +4,7 @@ import { cardPriceManaPool } from '@utils/cardutil';
 import Card from '@utils/datatypes/Card';
 
 import { Flexbox } from 'components/base/Layout';
-import { getBulkManaPoolLink } from 'utils/Affiliate';
+import { AFFILIATE_REL, getBulkManaPoolLink } from 'utils/Affiliate';
 import { trackEvent } from 'utils/analytics';
 
 import Button from '../base/Button';
@@ -25,6 +25,7 @@ const ManaPoolBulkButton: React.FC<MassBuyButtonProps> = ({ cards, block = true 
       outline
       color="accent"
       href={getBulkManaPoolLink(cards)}
+      rel={AFFILIATE_REL}
       onClick={() => trackEvent('affiliate_click', { vendor: 'manapool', scope: 'bulk', cards_value: price })}
     >
       <Flexbox direction="row" justify="between" gap="2" className="w-full">

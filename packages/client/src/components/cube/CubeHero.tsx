@@ -32,7 +32,13 @@ import UserContext from '../../contexts/UserContext';
 import useAlerts from '../../hooks/UseAlerts';
 import useLocalStorage from '../../hooks/useLocalStorage';
 import usePinToggle from '../../hooks/usePinToggle';
-import { cardKingdomBulkLink, getBulkManaPoolLink, tcgMassEntryUrl, tcgplayerAffiliate } from '../../utils/Affiliate';
+import {
+  AFFILIATE_REL,
+  cardKingdomBulkLink,
+  getBulkManaPoolLink,
+  tcgMassEntryUrl,
+  tcgplayerAffiliate,
+} from '../../utils/Affiliate';
 import { buildExportParams } from '../../utils/buildExportParams';
 import Checkbox from '../base/Checkbox';
 import Container from '../base/Container';
@@ -368,7 +374,7 @@ const CubeHero: React.FC<CubeHeroProps> = ({ cube, minified = false, activeLink 
       <a
         href={getBulkManaPoolLink(purchaseCards)}
         target="_blank"
-        rel="noopener noreferrer"
+        rel={AFFILIATE_REL}
         className="!text-text hover:!text-link-active font-medium flex justify-between w-full"
       >
         <span>Mana Pool</span>
@@ -458,7 +464,7 @@ const CubeHero: React.FC<CubeHeroProps> = ({ cube, minified = false, activeLink 
             <a
               href={getBulkManaPoolLink(unownedCards)}
               target="_blank"
-              rel="noopener noreferrer"
+              rel={AFFILIATE_REL}
               className="!text-text hover:!text-link-active font-medium flex justify-between w-full"
             >
               <span>Mana Pool</span>

@@ -1,7 +1,11 @@
 import Card from '@utils/datatypes/Card';
 import slugify from 'slugify';
 
-import { cardCollectorNumber, cardName, cardSet, cardSetName } from '../../../utils/src/cardutil';
+import { cardCollectorNumber, cardMtgoId, cardName, cardSet, cardSetName } from '../../../utils/src/cardutil';
+
+// rel for links that earn a commission (TCGPlayer, Card Kingdom, Mana Pool). Search engines ask
+// for paid links to be marked sponsored.
+export const AFFILIATE_REL = 'sponsored noopener noreferrer';
 
 // Sent as mass entry's affiliateurl.
 export const tcgplayerAffiliate = 'https://tcgplayer.pxf.io/c/5760114/1830156/21018';
@@ -34,8 +38,16 @@ export const getCardMarketLink = (card: Card): string =>
     .replace(/ /g, '-')
     .replace(/[:,."']/g, '')}/${cardName(card).replace(/ /g, '-').replace(/:/g, '').replace(/\./g, '')}`;
 
-export const getCardHoarderLink = (card: Card): string =>
-  `https://www.cardhoarder.com/cards?data%5Bsearch%5D=${encodeURIComponent(cardName(card))}?affiliate_id=cubecobra&utm_source=cubecobra&utm_campaign=affiliate&utm_medium=card`;
+// Cardhoarder sells MTGO cards: link the printing by its MTGO id, or search by name for a printing
+// that isn't on MTGO.
+export const getCardHoarderLink = (card: Card): string => {
+  const mtgoId = cardMtgoId(card);
+  const tracking = 'utm_source=cubecobra&utm_medium=card';
+  if (mtgoId > 0) {
+    return `https://www.cardhoarder.com/cards/${mtgoId}?${tracking}`;
+  }
+  return `https://www.cardhoarder.com/cards?cardname=${encodeURIComponent(cardName(card))}&${tracking}`;
+};
 
 export const nameToDashedUrlComponent = (str: string): string =>
   str

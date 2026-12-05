@@ -99,16 +99,21 @@ describe('ManaPool', () => {
 });
 
 describe('Card Hoarder', () => {
-  it('should generate a valid link for a card with a Card Hoarder', () => {
-    const card = createCard({
-      details: createCardDetails({ name: 'Oko, Thief of Crowns', set: 'ELD', collector_number: '197' }),
-    });
-
-    const encodedCardName = 'Oko%2C%20Thief%20of%20Crowns';
+  it('should link the printing by its MTGO id', () => {
+    const card = createCard({ details: createCardDetails({ name: 'Delver of Secrets', mtgo_id: 135494 }) });
 
     expect(getCardHoarderLink(card)).toEqual(
-      `https://www.cardhoarder.com/cards?data%5Bsearch%5D=${encodedCardName}?affiliate_id=cubecobra&utm_source=cubecobra&utm_campaign=affiliate&utm_medium=card`,
+      'https://www.cardhoarder.com/cards/135494?utm_source=cubecobra&utm_medium=card',
     );
+  });
+
+  it('should search by name for a printing not on MTGO', () => {
+    const card = createCard({ details: createCardDetails({ name: 'Oko, Thief of Crowns', mtgo_id: 0 }) });
+    const params = new URL(getCardHoarderLink(card)).searchParams;
+
+    expect(getCardHoarderLink(card)).toMatch(/^https:\/\/www\.cardhoarder\.com\/cards\?/);
+    expect(params.get('cardname')).toEqual('Oko, Thief of Crowns');
+    expect(params.get('utm_source')).toEqual('cubecobra');
   });
 });
 

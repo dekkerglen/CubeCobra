@@ -18,7 +18,7 @@ import {
 } from '@utils/cardutil';
 import CardType from '@utils/datatypes/Card';
 
-import { getTCGLink } from 'utils/Affiliate';
+import { AFFILIATE_REL, getTCGLink } from 'utils/Affiliate';
 
 import Button from '../components/base/Button';
 import { Card, CardBody } from '../components/base/Card';
@@ -215,7 +215,7 @@ const Tokens: React.FC<TokensProps> = ({ tokenMap }) => {
         {data.map(({ card, cardDescription }, index) => (
           <Col key={index} xs={6} md={4} lg={3} xxl={2}>
             <Card className="mb-3">
-              <Link href={getTCGLink(card)}>
+              <Link href={getTCGLink(card)} rel={AFFILIATE_REL}>
                 <CardImage card={card} />
               </Link>
               <CardBody>

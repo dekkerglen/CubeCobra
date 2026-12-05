@@ -16,6 +16,8 @@ export interface PurchaseOption {
   href: string;
   /** The analytics vendor key. Every TCGPlayer finish reports as the one vendor. */
   vendor: string;
+  /** Whether the link earns a commission, so it's marked sponsored. */
+  affiliate: boolean;
   price?: number;
   /** The price as shown, in the vendor's own currency. */
   display?: string;
@@ -25,7 +27,10 @@ const dollars = (price: number) => `$${price.toFixed(2)}`;
 const euros = (price: number) => `€${price.toFixed(2)}`;
 const tix = (price: number) => `${price.toFixed(2)} TIX`;
 
-interface OptionSpec extends Omit<PurchaseOption, 'display'> {
+// The vendors with an affiliate program; Cardmarket and Cardhoarder links are plain links.
+const AFFILIATE_VENDORS = new Set(['tcgplayer', 'cardkingdom', 'manapool']);
+
+interface OptionSpec extends Omit<PurchaseOption, 'display' | 'affiliate'> {
   format: (price: number) => string;
   /** A finish the card was never printed in is dropped rather than listed empty. */
   onlyWithPrice?: boolean;
@@ -108,6 +113,7 @@ export const purchaseOptions = (card: CardDetails): PurchaseOption[] => {
     .filter((spec) => !spec.onlyWithPrice || !!spec.price)
     .map(({ format, onlyWithPrice: _onlyWithPrice, ...option }) => ({
       ...option,
+      affiliate: AFFILIATE_VENDORS.has(option.vendor),
       display: option.price ? format(option.price) : undefined,
     }));
 };

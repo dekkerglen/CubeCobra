@@ -2,6 +2,7 @@ import React from 'react';
 
 import { CardDetails } from '@utils/datatypes/Card';
 
+import { AFFILIATE_REL } from 'utils/Affiliate';
 import { trackEvent } from 'utils/analytics';
 
 import Link from '../base/Link';
@@ -25,7 +26,7 @@ const PurchaseTable: React.FC<PurchaseTableProps> = ({ card }) => (
         <Link
           href={option.href}
           target="_blank"
-          rel="noopener noreferrer"
+          rel={option.affiliate ? AFFILIATE_REL : 'noopener noreferrer'}
           onClick={() =>
             trackEvent('affiliate_click', {
               vendor: option.vendor,

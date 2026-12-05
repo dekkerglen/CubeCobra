@@ -131,6 +131,8 @@ const Footer: React.FC = () => {
           {' | '}
           <FooterLink href="/cookies">Cookies</FooterLink>
           <br />
+          Cube Cobra earns a commission on purchases made through links to TCGPlayer, Card Kingdom and Mana Pool.
+          <br />
           Magic: The Gathering is © <FooterLink href="https://company.wizards.com/">Wizards of the Coast</FooterLink>
           . Cube Cobra is not affiliated nor produced nor endorsed by Wizards of the Coast.
           <br />
