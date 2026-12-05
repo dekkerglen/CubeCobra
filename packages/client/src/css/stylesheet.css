@@ -422,7 +422,8 @@
   background-color: rgb(139 92 246 / 6%);
 }
 
-.dev-ad-slots .advertisement-div::after {
+.dev-ad-slots .advertisement-div::after,
+.dev-ad-slots .na-anchor-bottom::after {
   content: 'ad slot: ' attr(id);
   position: absolute;
   top: 0;
@@ -437,6 +438,24 @@
   letter-spacing: 0.02em;
   pointer-events: none;
   white-space: nowrap;
+}
+
+/*
+ * Anchor slots. NitroPay swaps the slot's class for its own and pins it to the bottom of the
+ * screen, where it sits as an empty 3px bar until an ad fills it. Its fixed position is left alone;
+ * the label sits on top of the bar.
+ */
+.dev-ad-slots .na-anchor-bottom {
+  outline: 1px dashed rgb(139 92 246 / 55%);
+  outline-offset: -1px;
+  background-color: rgb(139 92 246 / 30%);
+}
+
+.dev-ad-slots .na-anchor-bottom::after {
+  top: auto;
+  bottom: 100%;
+  border-bottom-right-radius: 0;
+  border-top-right-radius: 0.25rem;
 }
 
 .centered {

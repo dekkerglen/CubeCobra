@@ -144,6 +144,10 @@ const Advertisment: React.FC<AdvertismentProps> = ({
             position,
           },
           anchorClose,
+          // NitroPay's lazy loading (on in its site settings) judged the slot by where it sits in
+          // the page, after the footer, and deferred the anchor as out of view. Pinned to the
+          // screen, an anchor is always in view.
+          renderVisibleOnly: false,
         });
       } else if (format === 'floating') {
         window.nitroAds.createAd(placementId, {
