@@ -239,10 +239,16 @@ const CubeListEditSidebar: React.FC<CubeListEditSidebarProps> = ({ isHorizontal 
               align="right"
             >
               <Flexbox direction="col" gap="2" className="p-3">
-                <PasteBulkButton modalprops={{ cubeID: cube.id, boardOptions }} className={DROPDOWN_ITEM_CLASSES}>
+                <PasteBulkButton
+                  modalprops={{ cubeID: cube.id, boardOptions, defaultBoard: boardToEdit }}
+                  className={DROPDOWN_ITEM_CLASSES}
+                >
                   Paste Text
                 </PasteBulkButton>
-                <UploadBulkButton modalprops={{ cubeID: cube.id, boardOptions }} className={DROPDOWN_ITEM_CLASSES}>
+                <UploadBulkButton
+                  modalprops={{ cubeID: cube.id, boardOptions, defaultBoard: boardToEdit }}
+                  className={DROPDOWN_ITEM_CLASSES}
+                >
                   Upload File
                 </UploadBulkButton>
                 <UploadBulkReplaceButton modalprops={{ cubeID: cube.id }} className={DROPDOWN_ITEM_CLASSES}>
@@ -522,10 +528,16 @@ const CubeListEditSidebar: React.FC<CubeListEditSidebarProps> = ({ isHorizontal 
                 align="right"
               >
                 <Flexbox direction="col" gap="2" className="p-3">
-                  <PasteBulkButton modalprops={{ cubeID: cube.id, boardOptions }} className={DROPDOWN_ITEM_CLASSES}>
+                  <PasteBulkButton
+                    modalprops={{ cubeID: cube.id, boardOptions, defaultBoard: boardToEdit }}
+                    className={DROPDOWN_ITEM_CLASSES}
+                  >
                     Paste Text
                   </PasteBulkButton>
-                  <UploadBulkButton modalprops={{ cubeID: cube.id, boardOptions }} className={DROPDOWN_ITEM_CLASSES}>
+                  <UploadBulkButton
+                    modalprops={{ cubeID: cube.id, boardOptions, defaultBoard: boardToEdit }}
+                    className={DROPDOWN_ITEM_CLASSES}
+                  >
                     Upload File
                   </UploadBulkButton>
                   <UploadBulkReplaceButton modalprops={{ cubeID: cube.id }} className={DROPDOWN_ITEM_CLASSES}>

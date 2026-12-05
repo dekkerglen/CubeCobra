@@ -316,7 +316,8 @@ const parseVoucherCards = (cell: string, voucherName: string, missing: string[],
   return contents;
 };
 
-function CSVtoCards(csvString: string): CSVResult {
+// Rows with no board (and no legacy maybeboard flag) land on `defaultBoard`.
+function CSVtoCards(csvString: string, defaultBoard = 'mainboard'): CSVResult {
   const { data } = Papa.parse(csvString.trim(), { header: true });
   if (data.length > MAX_IMPORT_CARDS) {
     throw new Error(IMPORT_TOO_LARGE_MESSAGE);
@@ -396,7 +397,7 @@ function CSVtoCards(csvString: string): CSVResult {
         card.cardID = pickPrintingId(potentialIds, set || '', card.collector_number);
 
         // Determine which board this card belongs to
-        let boardName = 'mainboard';
+        let boardName = defaultBoard;
         if (hasBoardColumn && typeof board === 'string' && board.trim().length > 0) {
           // Use the "board" column value (normalize to lowercase, strip spaces)
           boardName = board.trim().toLowerCase().replace(/\s+/g, '');
