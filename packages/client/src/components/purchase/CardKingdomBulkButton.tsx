@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 
-import { cardIsToken, cardName, cardPriceCardKingdom } from '@utils/cardutil';
+import { cardIsToken, cardName, cardBulkPriceCardKingdom } from '@utils/cardutil';
 import Card from '@utils/datatypes/Card';
 
 import { Flexbox } from 'components/base/Layout';
@@ -35,7 +35,7 @@ const CardKingdomBulkButton: React.FC<MassBuyButtonProps> = ({ cards }) => {
       .join('||'),
   };
 
-  const price = useMemo(() => cards.reduce((acc, card) => acc + (cardPriceCardKingdom(card) ?? 0), 0), [cards]);
+  const price = useMemo(() => cards.reduce((acc, card) => acc + (cardBulkPriceCardKingdom(card) ?? 0), 0), [cards]);
 
   return (
     <Form method="POST" action={cardKingdomBulkLink} formData={formData} ref={formRef}>

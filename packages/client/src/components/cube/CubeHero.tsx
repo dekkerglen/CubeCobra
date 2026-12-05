@@ -19,7 +19,7 @@ import {
   RssIcon,
   StopIcon,
 } from '@primer/octicons-react';
-import { cardIsToken, cardName, cardPrice, cardPriceCardKingdom, cardPriceManaPool } from '@utils/cardutil';
+import { cardIsToken, cardName, cardBulkPrice, cardBulkPriceCardKingdom, cardPriceManaPool } from '@utils/cardutil';
 import Cube, { boardNameToKey, findViewBySlug, getBoardDefinitions } from '@utils/datatypes/Cube';
 import { getCubeCardCountSnippet } from '@utils/Util';
 
@@ -395,7 +395,7 @@ const CubeHero: React.FC<CubeHeroProps> = ({ cube, minified = false, activeLink 
             .join('||'),
           affiliateurl: tcgplayerAffiliate,
         };
-        const price = purchaseCards.reduce((acc, card) => acc + (cardPrice(card) ?? 0), 0);
+        const price = purchaseCards.reduce((acc, card) => acc + (cardBulkPrice(card) ?? 0), 0);
         return (
           <Form method="POST" action={tcgMassEntryUrl} formData={formData} ref={formRef}>
             <button
@@ -426,7 +426,7 @@ const CubeHero: React.FC<CubeHeroProps> = ({ cube, minified = false, activeLink 
             .filter((x): x is string => x !== null)
             .join('||'),
         };
-        const price = purchaseCards.reduce((acc, card) => acc + (cardPriceCardKingdom(card) ?? 0), 0);
+        const price = purchaseCards.reduce((acc, card) => acc + (cardBulkPriceCardKingdom(card) ?? 0), 0);
         return (
           <Form method="POST" action={cardKingdomBulkLink} formData={formData} ref={formRef}>
             <button
@@ -485,7 +485,7 @@ const CubeHero: React.FC<CubeHeroProps> = ({ cube, minified = false, activeLink 
                   .join('||'),
                 affiliateurl: tcgplayerAffiliate,
               };
-              const price = unownedCards.reduce((acc, card) => acc + (cardPrice(card) ?? 0), 0);
+              const price = unownedCards.reduce((acc, card) => acc + (cardBulkPrice(card) ?? 0), 0);
               return (
                 <Form method="POST" action={tcgMassEntryUrl} formData={formData} ref={formRef}>
                   <button
@@ -516,7 +516,7 @@ const CubeHero: React.FC<CubeHeroProps> = ({ cube, minified = false, activeLink 
                   .filter((x): x is string => x !== null)
                   .join('||'),
               };
-              const price = unownedCards.reduce((acc, card) => acc + (cardPriceCardKingdom(card) ?? 0), 0);
+              const price = unownedCards.reduce((acc, card) => acc + (cardBulkPriceCardKingdom(card) ?? 0), 0);
               return (
                 <Form method="POST" action={cardKingdomBulkLink} formData={formData} ref={formRef}>
                   <button

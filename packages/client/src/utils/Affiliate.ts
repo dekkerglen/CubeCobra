@@ -3,7 +3,10 @@ import slugify from 'slugify';
 
 import { cardCollectorNumber, cardName, cardSet, cardSetName } from '../../../utils/src/cardutil';
 
+// Sent as mass entry's affiliateurl.
 export const tcgplayerAffiliate = 'https://tcgplayer.pxf.io/c/5760114/1830156/21018';
+// The same Impact link on TCGplayer's own domain, for single-card links.
+const tcgplayerCardAffiliate = 'https://partner.tcgplayer.com/c/5760114/1830156/21018';
 export const tcgMassEntryUrl = 'https://store.tcgplayer.com/massentry';
 
 export function getTCGLink(card: Card): string {
@@ -11,15 +14,19 @@ export function getTCGLink(card: Card): string {
 
   const { name, isToken } = card.details;
   const tcgplayerId = card.details.tcgplayer_id;
-  let tcgplayerLink = 'https://shop.tcgplayer.com/';
+  // Link www.tcgplayer.com directly: shop.tcgplayer.com redirects there and drops the query
+  // string, Impact's click id included.
+  let tcgplayerLink;
   if (tcgplayerId) {
-    tcgplayerLink += `product/productsearch?id=${tcgplayerId}`;
+    tcgplayerLink = `https://www.tcgplayer.com/product/${tcgplayerId}`;
   } else {
     const tcgplayerName = isToken ? `${name} Token` : name;
-    tcgplayerLink += `productcatalog/product/show?ProductName=${tcgplayerName}`;
+    tcgplayerLink = `https://www.tcgplayer.com/search/magic/product?productLineName=magic&q=${encodeURIComponent(
+      tcgplayerName,
+    )}`;
   }
 
-  return `${tcgplayerAffiliate}?u=${encodeURI(tcgplayerLink)}`;
+  return `${tcgplayerCardAffiliate}?u=${encodeURIComponent(tcgplayerLink)}`;
 }
 
 export const getCardMarketLink = (card: Card): string =>
@@ -30,21 +37,28 @@ export const getCardMarketLink = (card: Card): string =>
 export const getCardHoarderLink = (card: Card): string =>
   `https://www.cardhoarder.com/cards?data%5Bsearch%5D=${encodeURIComponent(cardName(card))}?affiliate_id=cubecobra&utm_source=cubecobra&utm_campaign=affiliate&utm_medium=card`;
 
-const ck = (str: string): string =>
+export const nameToDashedUrlComponent = (str: string): string =>
   str
     .replace(' - ', '-')
     .replace(/ /g, '-')
     .replace(/[:,."']/g, '')
     .toLowerCase();
 
-export const nameToDashedUrlComponent = ck;
+const cardKingdomAffiliateParams = 'partner=CubeCobra&utm_source=CubeCobra&utm_medium=affiliate&utm_campaign=CubeCobra';
 
-export const getCardKingdomLink = (card: Card): string =>
-  `https://www.cardkingdom.com/mtg/${ck(cardSetName(card))}/${ck(
+// Card Kingdom's product URLs don't follow from the card's set and name, so link the path from
+// their pricelist, and fall back to a name search for printings they don't list.
+export const getCardKingdomLink = (card: Card): string => {
+  const path = card.details?.cardkingdom_path;
+  if (path) {
+    return `https://www.cardkingdom.com/${path}?${cardKingdomAffiliateParams}`;
+  }
+  return `https://www.cardkingdom.com/catalog/search?search=header&filter%5Bname%5D=${encodeURIComponent(
     cardName(card),
-  )}?partner=CubeCobra&utm_source=CubeCobra&utm_medium=affiliate&utm_campaign=CubeCobra`;
+  )}&${cardKingdomAffiliateParams}`;
+};
 
-export const cardKingdomBulkLink = `https://www.cardkingdom.com/builder?utm_source=CubeCobra&utm_medium=deck&utm_campaign=CubeCobra`;
+export const cardKingdomBulkLink = `https://www.cardkingdom.com/builder?partner=CubeCobra&partner_args=CubeCobra%2Cdecklist&utm_source=CubeCobra&utm_medium=deck&utm_campaign=CubeCobra`;
 
 export const getManaPoolLink = (card: Card): string =>
   `https://manapool.com/card/${cardSet(card).toLowerCase()}/${cardCollectorNumber(card)}/${slugify(cardName(card), {

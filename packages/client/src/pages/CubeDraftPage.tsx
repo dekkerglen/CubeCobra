@@ -13,6 +13,7 @@ import DraftTable from 'components/draft/table/DraftTable';
 import P1P1FromPackGenerator from 'components/p1p1/P1P1FromPackGenerator';
 import RenderToRoot from 'components/RenderToRoot';
 import { CSRFContext } from 'contexts/CSRFContext';
+import UserContext from 'contexts/UserContext';
 import DraftLocation, { addCard, location, removeCard } from 'drafting/DraftLocation';
 import { locations } from 'drafting/DraftLocation';
 import useDraftEngine, { HUMAN } from 'drafting/useDraftEngine';
@@ -66,6 +67,7 @@ const CubeDraftPage: React.FC<CubeDraftPageProps> = ({ cube, draft }) => {
   const [showRatings, setShowRatings] = useState(false);
   const { alerts, addAlert } = useAlerts();
   const { csrfFetch } = useContext(CSRFContext);
+  const user = useContext(UserContext);
 
   const boards = useRef({ mainboard, sideboard });
   useEffect(() => {
@@ -134,7 +136,8 @@ const CubeDraftPage: React.FC<CubeDraftPageProps> = ({ cube, draft }) => {
         // Funnel denominator: a finished draft. "Submitted without building" is
         // derived in GA as draft_complete minus deck_build (no save = no event).
         trackEvent('draft_complete', { type: 'draft' });
-        window.location.href = `/draft/deckbuilder/${draft.id}`;
+        // Decks drafted while logged out can't be built, so those go to the read-only deck.
+        window.location.href = user ? `/draft/deckbuilder/${draft.id}` : `/cube/deck/${draft.id}`;
       } catch (err) {
         console.error('Error finishing draft:', err);
         addAlert(
@@ -144,7 +147,7 @@ const CubeDraftPage: React.FC<CubeDraftPageProps> = ({ cube, draft }) => {
         throw err;
       }
     },
-    [csrfFetch, draft.id, addAlert],
+    [csrfFetch, draft.id, addAlert, user],
   );
 
   const draftEngine = useDraftEngine({ draft, onGain: addToBoard, onLose: takeOffBoard, onFinished: finish });

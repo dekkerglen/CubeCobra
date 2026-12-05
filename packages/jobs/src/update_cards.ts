@@ -28,12 +28,15 @@ import { syncSetSymbols, toSymbolSources } from './sync_set_symbols';
 import { downloadJson, uploadFile } from './utils/s3';
 import { SCRYFALL_HEADERS } from './utils/scryfall';
 import {
+  CardKingdomListing,
+  cheapestPrices,
   convertName,
   ScryfallCard,
   ScryfallCardFace,
   ScryfallLegalityFormats,
   ScryfallSet,
   SUPPORTED_SCRYFALL_FORMATS,
+  toCardKingdomListing,
 } from './utils/update_cards';
 
 interface Catalog {
@@ -773,7 +776,7 @@ function selfHostedImageVersion(card: ScryfallCard): string {
 function convertCard(
   card: ScryfallCard,
   metadata: CardMetadata | undefined,
-  ckPrice: number | undefined,
+  ckListing: CardKingdomListing | undefined,
   mpPrice: number | undefined,
   preflipped: boolean,
 ): CardDetails {
@@ -823,7 +826,7 @@ function convertCard(
     usd_etched: card.prices.usd_etched ? parseFloat(card.prices.usd_etched) : undefined,
     eur: card.prices.eur ? parseFloat(card.prices.eur) : undefined,
     tix: card.prices.tix ? parseFloat(card.prices.tix) : undefined,
-    ck: ckPrice,
+    ck: ckListing?.price,
     mp: mpPrice,
   };
   newcard.promo_types = card.promo_types || undefined;
@@ -913,6 +916,9 @@ function convertCard(
 
   if (card.tcgplayer_id) {
     newcard.tcgplayer_id = card.tcgplayer_id;
+  }
+  if (ckListing) {
+    newcard.cardkingdom_path = ckListing.path;
   }
   if (faceAttributeSource.loyalty) {
     newcard.loyalty = faceAttributeSource.loyalty;
@@ -1053,15 +1059,20 @@ async function writeCatalog(basePath = PRIVATE_DIR) {
   console.info(`All JSON files saved. Duration: ${duration.toFixed(2)}s`);
 }
 
-function saveCard(card: ScryfallCard, metadata: CardMetadata | undefined, ckPrice: number, mpPrice: number) {
+function saveCard(
+  card: ScryfallCard,
+  metadata: CardMetadata | undefined,
+  ckListing: CardKingdomListing | undefined,
+  mpPrice: number,
+) {
   // Emit a pre-flipped catalog entry (findable by the back face's name) for cards whose
   // back face can meaningfully be the "front" of a cube entry. Transform DFCs show only the
   // flipped side; modal DFCs can be cast as either face, so their pre-flipped entry keeps
   // both faces viewable (see convertCard) — this lets owners choose which side is primary.
   if (card.layout === 'transform' || card.layout === 'modal_dfc') {
-    addCardToCatalog(convertCard(card, metadata, ckPrice, mpPrice, true), true);
+    addCardToCatalog(convertCard(card, metadata, ckListing, mpPrice, true), true);
   }
-  const convertedCard = convertCard(card, metadata, ckPrice, mpPrice, false);
+  const convertedCard = convertCard(card, metadata, ckListing, mpPrice, false);
   addCardToCatalog(convertedCard, false);
   //card.name contains both faces name
   addToNameToIdMap(cardutil.normalizeName(card.name), convertedCard.scryfall_id);
@@ -1231,17 +1242,12 @@ const STATIC_CARDS: ScryfallCard[] = [
 async function saveAllCards(
   metadatadict: Record<string, CardMetadata>,
   indexToOracle: string[],
-  ckPrices: Record<string, number>,
+  ckListings: Record<string, CardKingdomListing>,
   mpPrices: Record<string, number>,
 ) {
   console.info('Processing static cards...');
   for (const staticCard of STATIC_CARDS) {
-    saveCard(
-      staticCard,
-      metadatadict[staticCard.oracle_id],
-      ckPrices[staticCard.id] ?? 0,
-      mpPrices[staticCard.id] ?? 0,
-    );
+    saveCard(staticCard, metadatadict[staticCard.oracle_id], ckListings[staticCard.id], mpPrices[staticCard.id] ?? 0);
   }
 
   console.info(`Processed ${STATIC_CARDS.length} static cards.`);
@@ -1249,9 +1255,9 @@ async function saveAllCards(
   console.info('Processing cards...');
   const processingCardsStart = Date.now();
   await processJsonlFile(`${PRIVATE_DIR}/cards.jsonl`, (item) =>
-    // ckPrices/mpPrices may not have an entry for every card; passing undefined
+    // ckListings/mpPrices may not have an entry for every card; passing undefined
     // through (rather than 0) keeps "no price" distinct from "$0.00", same as before.
-    saveCard(item, metadatadict[item.oracle_id], ckPrices[item.id] as number, mpPrices[item.id] as number),
+    saveCard(item, metadatadict[item.oracle_id], ckListings[item.id], mpPrices[item.id] as number),
   );
   const processingCardsDuration = (Date.now() - processingCardsStart) / 1000;
   const cardCount = Object.keys(catalog.dict).length;
@@ -1328,6 +1334,18 @@ async function saveAllCards(
     }
   }
   console.info('Finished computing default printing.');
+
+  // Price bulk orders that match by name at the cheapest printing of each card.
+  console.info('Computing cheapest prices for all cards...');
+  for (const ids of Object.values(catalog.oracleToId)) {
+    const printings = ids.map((id) => catalog.dict[id]).filter((card): card is CardDetails => !!card);
+    const { usd, ck } = cheapestPrices(printings, ckListings);
+    for (const card of printings) {
+      card.prices.usd_cheapest = usd;
+      card.prices.ck_cheapest = ck;
+    }
+  }
+  console.info('Finished computing cheapest prices.');
 }
 
 async function saveSet(set: ScryfallSet) {
@@ -1391,7 +1409,7 @@ const sortSets = async () => {
 const downloadFromScryfall = async (
   metadatadict: Record<string, CardMetadata>,
   indexToOracle: string[],
-  ckPrices: Record<string, number>,
+  ckListings: Record<string, CardKingdomListing>,
   mpPrices: Record<string, number>,
   useS3Cache?: boolean,
   taskId?: string,
@@ -1456,7 +1474,7 @@ const downloadFromScryfall = async (
     if (taskId) {
       await cardUpdateTaskDao.updateStep(taskId, 'Creating card objects');
     }
-    await saveAllCards(metadatadict, indexToOracle, ckPrices, mpPrices);
+    await saveAllCards(metadatadict, indexToOracle, ckListings, mpPrices);
   } catch (error) {
     console.error('Updating cardbase objects failed:');
 
@@ -1655,7 +1673,7 @@ const loadMetadatadict = async () => {
   };
 };
 
-const loadCardKingdomPrices = async (useS3Cache?: boolean): Promise<Record<string, number>> => {
+const loadCardKingdomListings = async (useS3Cache?: boolean): Promise<Record<string, CardKingdomListing>> => {
   // Use cache if available
   const url = 'https://api.cardkingdom.com/api/v2/pricelist';
   const filePath = `${PRIVATE_DIR}/cardkingdom-prices.json`;
@@ -1681,7 +1699,20 @@ const loadCardKingdomPrices = async (useS3Cache?: boolean): Promise<Record<strin
   const json = JSON.parse(Buffer.concat(chunks).toString('utf8'));
 
   console.log(`Loaded ${json.data.length} cards from Card Kingdom`);
-  return Object.fromEntries(json.data.map((card: any) => [card.scryfall_id, parseFloat(card.price_cents) / 100]));
+
+  // The feed has one row per finish, and a few printings have more than one product (a card's
+  // original set and its The List reprint can share a Scryfall id). Keep the first non-foil row,
+  // falling back to the first foil row for foil-only printings.
+  const nonfoil: Record<string, CardKingdomListing> = {};
+  const foil: Record<string, CardKingdomListing> = {};
+  for (const card of json.data) {
+    if (!card.scryfall_id) continue;
+    const listings = card.is_foil === 'true' ? foil : nonfoil;
+    if (!listings[card.scryfall_id]) {
+      listings[card.scryfall_id] = toCardKingdomListing(card);
+    }
+  }
+  return { ...foil, ...nonfoil };
 };
 
 const loadManaPoolPrices = async (useS3Cache?: boolean): Promise<Record<string, number>> => {
@@ -1733,12 +1764,12 @@ const taskId = process.env.CARD_UPDATE_TASK_ID;
       await cardUpdateTaskDao.updateStep(taskId, 'Loading price data');
     }
     const manaPoolPrices = await loadManaPoolPrices(useS3Cache);
-    const cardKingdomPrices = await loadCardKingdomPrices(useS3Cache);
+    const cardKingdomListings = await loadCardKingdomListings(useS3Cache);
 
     const scryfallMetadata = await downloadFromScryfall(
       metadatadict,
       indexToOracle,
-      cardKingdomPrices,
+      cardKingdomListings,
       manaPoolPrices,
       useS3Cache,
       taskId,

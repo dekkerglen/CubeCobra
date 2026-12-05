@@ -1,4 +1,6 @@
 import {
+  cardBulkPrice,
+  cardBulkPriceCardKingdom,
   cardFaceToggleLabel,
   cardFullName,
   cardName,
@@ -264,5 +266,21 @@ describe('gold and hybrid categories', () => {
     const card = details(['G', 'W'], ['g-w', 'g-w', 'split', '4', 'g', 'w']);
     expect(CARD_CATEGORY_DETECTORS.hybrid!(card)).toBe(true);
     expect(CARD_CATEGORY_DETECTORS.gold!(card)).toBe(false);
+  });
+});
+
+describe('bulk prices', () => {
+  it("uses the cheapest printing's price when the catalog has one", () => {
+    const card = createCard({
+      details: createCardDetails({ prices: { usd: 5, usd_cheapest: 1, ck: 6, ck_cheapest: 2 } }),
+    });
+    expect(cardBulkPrice(card)).toEqual(1);
+    expect(cardBulkPriceCardKingdom(card)).toEqual(2);
+  });
+
+  it("falls back to this printing's price", () => {
+    const card = createCard({ details: createCardDetails({ prices: { usd: 5, ck: 6 } }) });
+    expect(cardBulkPrice(card)).toEqual(5);
+    expect(cardBulkPriceCardKingdom(card)).toEqual(6);
   });
 });

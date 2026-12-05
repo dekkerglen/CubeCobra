@@ -390,6 +390,13 @@ export const cardPriceManaPool = (card: Card): number | undefined => card.detail
 
 export const cardPriceCardKingdom = (card: Card): number | undefined => card.details?.prices.ck ?? undefined;
 
+// TCGplayer's mass entry and Card Kingdom's deck builder fill each card name with its cheapest
+// copy, so bulk totals for them price the cheapest printing rather than this one.
+export const cardBulkPrice = (card: Card): number | undefined => card.details?.prices.usd_cheapest ?? cardPrice(card);
+
+export const cardBulkPriceCardKingdom = (card: Card): number | undefined =>
+  card.details?.prices.ck_cheapest ?? cardPriceCardKingdom(card);
+
 export const cardTix = (card: Card): number | undefined => card.details?.prices.tix ?? undefined;
 
 export const cardIsFullArt = (card: Card): boolean => card.details?.full_art ?? false;

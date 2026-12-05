@@ -1,12 +1,13 @@
 import { cubeDao, draftDao } from 'dynamo/daos';
 import { abbreviate, isCubeViewable } from 'serverutils/cubefn';
+import { isDraftOwner } from 'serverutils/draftAccess';
 import generateMeta from 'serverutils/meta';
 import { handleRouteError, redirect, render } from 'serverutils/render';
 import { getBaseUrl } from 'serverutils/util';
 
 import { Request, Response } from '../../types/express';
 
-const handler = async (req: Request, res: Response) => {
+export const handler = async (req: Request, res: Response) => {
   try {
     if (!req.params.id) {
       req.flash('danger', 'Invalid draft ID');
@@ -25,6 +26,13 @@ const handler = async (req: Request, res: Response) => {
     if (!cube || !isCubeViewable(cube, req.user)) {
       req.flash('danger', 'Cube not found');
       return redirect(req, res, '/404');
+    }
+
+    // Only whoever started a draft can play it; anyone following a shared link would otherwise
+    // draft along and then fail to finish.
+    if (!isDraftOwner(req, draft)) {
+      req.flash('danger', 'Not authorized');
+      return redirect(req, res, `/cube/playtest/${encodeURIComponent(cube.id)}`);
     }
 
     const baseUrl = getBaseUrl();

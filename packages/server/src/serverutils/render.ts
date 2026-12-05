@@ -200,14 +200,6 @@ const redirect = (req: Request, res: Response, to: string): void => {
   }
 };
 
-const sha256 = async (data: string): Promise<string> => {
-  const buffer = new TextEncoder().encode(data);
-  const hash = await crypto.subtle.digest('SHA-256', buffer);
-  const hashArray = Array.from(new Uint8Array(hash));
-  const hashHex = hashArray.map((b) => ('00' + b.toString(16)).slice(-2)).join('');
-  return hashHex;
-};
-
 interface MetadataItem {
   property: string;
   content: string;
@@ -315,7 +307,8 @@ const render = (
         gridTightness: req.user.gridTightness,
         autoBlog: req.user.autoBlog,
         consentToHashedEmail: req.user.consentToHashedEmail,
-        email_token: req.user.consentToHashedEmail && req.user.email ? await sha256(req.user.email) : '',
+        // The session user has no email; the session loader hashes it for consenting users.
+        email_token: (req.user.consentToHashedEmail && req.user.emailHash) || '',
         yourCubesSortOrder: req.user.yourCubesSortOrder,
         disableAnimations: req.user.disableAnimations,
         useTextOverIcons: req.user.useTextOverIcons,

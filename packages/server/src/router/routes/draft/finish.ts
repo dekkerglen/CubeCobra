@@ -7,6 +7,7 @@ import Joi from 'joi';
 import { applyNaiveBotLayout, buildBotDecks } from 'serverutils/botDeckBuilder';
 import { buildDeckbuildJob, writeDeckbuildJob } from 'serverutils/deckbuildJob';
 import { publishBotDeckBuild } from 'serverutils/deckbuildQueue';
+import { isAnonymousDraft, isDraftOwner } from 'serverutils/draftAccess';
 import { recordSiteActivity } from 'serverutils/siteActivity';
 import { addNotification } from 'serverutils/util';
 
@@ -85,15 +86,7 @@ export const handler = async (req: Request, res: Response) => {
       });
     }
 
-    if (!req.user) {
-      return res.status(401).send({
-        success: false,
-        message: 'You must be logged in to finish a draft',
-      });
-    }
-
-    const draftOwnerId = typeof draft.owner !== 'string' ? draft.owner?.id : draft.owner;
-    if (draftOwnerId !== req.user.id) {
+    if (!isDraftOwner(req, draft)) {
       return res.status(401).send({
         success: false,
         message: 'You do not own this draft',
@@ -158,6 +151,12 @@ export const handler = async (req: Request, res: Response) => {
       recordSiteActivity('draftsFinished', req.logger);
     }
 
+    // Decks drafted while logged out belong to no account, so nobody can build them. Shown on
+    // the deck page the client goes to next.
+    if (isAnonymousDraft({ owner: draftOwner })) {
+      req.flash('info', 'Create an account to build your decks in the future.');
+    }
+
     if (queueEnabled && job) {
       // Write the claim-check job to S3, then enqueue just the draft id. If that fails, the
       // draft would otherwise be stuck pending forever — mark it failed so the client shows a
@@ -175,8 +174,8 @@ export const handler = async (req: Request, res: Response) => {
     }
 
     //Annoying guard since the values will be objects
-    if (typeof cubeOwner !== 'string' && typeof draftOwner !== 'string') {
-      await sendDraftNotification(draft.id, cubeOwner, draftOwner!, cubeId);
+    if (typeof cubeOwner !== 'string' && draftOwner && typeof draftOwner !== 'string') {
+      await sendDraftNotification(draft.id, cubeOwner, draftOwner, cubeId);
     }
 
     return res.status(200).send({

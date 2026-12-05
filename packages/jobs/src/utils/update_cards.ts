@@ -1,5 +1,5 @@
 import { ART_SERIES_CARD_SUFFIX } from '@utils/cardutil';
-import { Game, Legality, LegalityFormats, SUPPORTED_FORMATS } from '@utils/datatypes/Card';
+import { CardDetails, Game, Legality, LegalityFormats, SUPPORTED_FORMATS } from '@utils/datatypes/Card';
 
 //Add formats to pull into card details, before making them ready in the UI
 export const SUPPORTED_SCRYFALL_FORMATS = [...SUPPORTED_FORMATS];
@@ -189,3 +189,51 @@ export function convertName(card: ScryfallCard, preflipped: boolean) {
 
   return str;
 }
+
+// A printing's Card Kingdom price in dollars, whether any copy is in stock, and its product
+// page path relative to cardkingdom.com (e.g. "mtg/4th-edition/abomination").
+export interface CardKingdomListing {
+  price: number;
+  inStock: boolean;
+  path: string;
+}
+
+const CARD_KINGDOM_CONDITIONS = ['nm', 'ex', 'vg', 'g'];
+
+// Prices a printing at the cheapest condition Card Kingdom has in stock, since their deck builder
+// accepts every condition by default, falling back to the near mint list price when none is.
+export const toCardKingdomListing = (card: any): CardKingdomListing => {
+  const inStock = CARD_KINGDOM_CONDITIONS.filter((condition) => card.condition_values?.[`${condition}_qty`] > 0).map(
+    (condition) => parseFloat(card.condition_values[`${condition}_price`]),
+  );
+  return {
+    price: inStock.length > 0 ? Math.min(...inStock) : parseFloat(card.price_retail),
+    inStock: inStock.length > 0,
+    path: card.url,
+  };
+};
+
+// Printings a by-name order can be filled with: paper, English, and not memorabilia (oversized
+// cards, gold-bordered World Championship decks).
+const fillableByName = (card: CardDetails): boolean =>
+  !card.digital && card.language === 'en' && card.set_type !== 'memorabilia';
+
+const cheapest = (prices: (number | undefined)[]): number | undefined => {
+  const known = prices.filter((price): price is number => typeof price === 'number');
+  return known.length > 0 ? Math.min(...known) : undefined;
+};
+
+// TCGplayer's mass entry and Card Kingdom's deck builder fill each card name with its cheapest copy.
+// Card Kingdom's builder fills from stock, so its out-of-stock printings count only when no
+// printing of the card is in stock.
+export const cheapestPrices = (
+  printings: CardDetails[],
+  ckListings: Record<string, CardKingdomListing>,
+): { usd?: number; ck?: number } => {
+  const fillable = printings.filter(fillableByName);
+  const inStock = fillable.filter((card) => ckListings[card.scryfall_id]?.inStock);
+  return {
+    usd: cheapest(fillable.map((card) => card.prices.usd ?? card.prices.usd_foil ?? card.prices.usd_etched)),
+    ck: cheapest((inStock.length > 0 ? inStock : fillable).map((card) => card.prices.ck)),
+  };
+};

@@ -11,7 +11,11 @@ export interface CustomError extends Error {
 declare global {
   // eslint-disable-next-line @typescript-eslint/no-namespace
   namespace Express {
-    interface User extends UserType {}
+    interface User extends UserType {
+      // SHA-256 of the signed-in user's email, set by the session loader only for users who
+      // consented to hashed emails (UserDynamoDao.getByIdForSession).
+      emailHash?: string;
+    }
     interface Request {
       user?: User;
       uuid: string;

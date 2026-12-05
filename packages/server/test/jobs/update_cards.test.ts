@@ -1,5 +1,15 @@
-import { convertName, ScryfallCard, ScryfallCardFace } from '@jobs/utils/update_cards';
+import {
+  CardKingdomListing,
+  cheapestPrices,
+  convertName,
+  ScryfallCard,
+  ScryfallCardFace,
+  toCardKingdomListing,
+} from '@jobs/utils/update_cards';
 import { ART_SERIES_CARD_SUFFIX } from '@utils/cardutil';
+import { CardDetails } from '@utils/datatypes/Card';
+
+import { createCardDetails } from '../test-utils/data';
 
 const createCardFace = (name: string): ScryfallCardFace => {
   return {
@@ -146,5 +156,80 @@ describe('convertName', () => {
     card.lang = 'ph';
     const result = convertName(card, false);
     expect(result).toEqual(`Mental mistep`);
+  });
+});
+
+const cardKingdomRow = (quantities: { nm: number; ex: number; vg: number; g: number }) => ({
+  url: 'mtg/2010-core-set/lightning-bolt',
+  price_retail: '2.49',
+  condition_values: {
+    nm_price: '2.49',
+    nm_qty: quantities.nm,
+    ex_price: '1.99',
+    ex_qty: quantities.ex,
+    vg_price: '1.74',
+    vg_qty: quantities.vg,
+    g_price: '1.25',
+    g_qty: quantities.g,
+  },
+});
+
+describe('toCardKingdomListing', () => {
+  it('prices at the cheapest condition in stock', () => {
+    expect(toCardKingdomListing(cardKingdomRow({ nm: 20, ex: 17, vg: 19, g: 0 }))).toEqual({
+      price: 1.74,
+      inStock: true,
+      path: 'mtg/2010-core-set/lightning-bolt',
+    });
+  });
+
+  it('falls back to the near mint list price when nothing is in stock', () => {
+    expect(toCardKingdomListing(cardKingdomRow({ nm: 0, ex: 0, vg: 0, g: 0 }))).toEqual({
+      price: 2.49,
+      inStock: false,
+      path: 'mtg/2010-core-set/lightning-bolt',
+    });
+  });
+});
+
+describe('cheapestPrices', () => {
+  const printing = (prices: CardDetails['prices'], overrides: Partial<CardDetails> = {}) =>
+    createCardDetails({ language: 'en', prices, ...overrides });
+  const listing = (card: CardDetails, inStock: boolean): Record<string, CardKingdomListing> => ({
+    [card.scryfall_id]: { price: card.prices.ck!, inStock, path: '' },
+  });
+
+  it('takes the cheapest printing for each vendor', () => {
+    const a = printing({ usd: 3, ck: 2 });
+    const b = printing({ usd: 1, ck: 4 });
+    expect(cheapestPrices([a, b], { ...listing(a, true), ...listing(b, true) })).toEqual({ usd: 1, ck: 2 });
+  });
+
+  it('uses the foil price for a printing with no non-foil price', () => {
+    expect(cheapestPrices([printing({ usd_foil: 5 }), printing({ usd: 7 })], {})).toEqual({ usd: 5, ck: undefined });
+  });
+
+  it('skips Card Kingdom printings that are out of stock', () => {
+    const outOfStock = printing({ ck: 1 });
+    const inStock = printing({ ck: 3 });
+    expect(
+      cheapestPrices([outOfStock, inStock], { ...listing(outOfStock, false), ...listing(inStock, true) }).ck,
+    ).toEqual(3);
+  });
+
+  it('uses out-of-stock Card Kingdom printings when none are in stock', () => {
+    const a = printing({ ck: 1 });
+    const b = printing({ ck: 3 });
+    expect(cheapestPrices([a, b], { ...listing(a, false), ...listing(b, false) }).ck).toEqual(1);
+  });
+
+  it('ignores digital, non-English, and memorabilia printings', () => {
+    const paper = printing({ usd: 10 });
+    const others = [
+      printing({ usd: 1 }, { digital: true }),
+      printing({ usd: 1 }, { language: 'ja' }),
+      printing({ usd: 1 }, { set_type: 'memorabilia' }),
+    ];
+    expect(cheapestPrices([paper, ...others], {}).usd).toEqual(10);
   });
 });

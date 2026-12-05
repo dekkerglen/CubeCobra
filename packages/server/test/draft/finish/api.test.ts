@@ -318,7 +318,7 @@ describe('Finish Draft', () => {
     expect(draftbots.batchDeckbuild).not.toHaveBeenCalled();
   };
 
-  it('should fail if user is not logged in', async () => {
+  it('should fail if a logged out user finishes a draft an account started', async () => {
     (draftDao.getById as jest.Mock).mockResolvedValue(createDraft());
 
     const res = await call(finishDraftHandler).withParams({ id: 'draft-id' }).withBody(validBody).send();
@@ -326,7 +326,57 @@ describe('Finish Draft', () => {
     expect(res.status).toBe(401);
     expect(res.body).toEqual({
       success: false,
-      message: 'You must be logged in to finish a draft',
+      message: 'You do not own this draft',
+    });
+  });
+
+  describe('drafts started while logged out', () => {
+    const anonymousDraft = () => createDraft({ owner: { id: '404', username: 'Anonymous' } as User });
+
+    it('lets the session that started it finish it, and suggests an account', async () => {
+      const anonymous = anonymousDraft();
+      const flash = jest.fn();
+      setupSuccessReturns(anonymous);
+      (cubeDao.getById as jest.Mock).mockResolvedValue(createCube({ owner: anonymous.cubeOwner as User }));
+
+      const res = await call(finishDraftHandler)
+        .withRequest({ session: { anonymousDrafts: [anonymous.id] } } as any)
+        .withFlash(flash)
+        .withParams({ id: anonymous.id })
+        .withBody(validBody)
+        .send();
+
+      expect(res.status).toBe(200);
+      expect(draftDao.update).toHaveBeenCalledWith(expect.objectContaining({ complete: true }));
+      expect(flash).toHaveBeenCalledWith('info', 'Create an account to build your decks in the future.');
+    });
+
+    it('rejects any other session', async () => {
+      const anonymous = anonymousDraft();
+      (draftDao.getById as jest.Mock).mockResolvedValue(anonymous);
+
+      const res = await call(finishDraftHandler)
+        .withRequest({ session: { anonymousDrafts: ['some-other-draft'] } } as any)
+        .withParams({ id: anonymous.id })
+        .withBody(validBody)
+        .send();
+
+      expect(res.status).toBe(401);
+      expect(draftDao.update).not.toHaveBeenCalled();
+    });
+
+    it('rejects a logged in user who did not start it', async () => {
+      const anonymous = anonymousDraft();
+      (draftDao.getById as jest.Mock).mockResolvedValue(anonymous);
+
+      const res = await call(finishDraftHandler)
+        .as(createUser())
+        .withParams({ id: anonymous.id })
+        .withBody(validBody)
+        .send();
+
+      expect(res.status).toBe(401);
+      expect(draftDao.update).not.toHaveBeenCalled();
     });
   });
 

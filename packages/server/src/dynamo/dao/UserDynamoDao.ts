@@ -32,6 +32,7 @@ import {
   UpdateCommand,
 } from '@aws-sdk/lib-dynamodb';
 import { cdnUrl } from '@utils/cdnUrl';
+import { createHash } from 'crypto';
 import { BaseObject } from '@utils/datatypes/BaseObject';
 import { DefaultPrintingPreference } from '@utils/datatypes/Card';
 import User, {
@@ -47,6 +48,10 @@ import { getImageData } from 'serverutils/imageutil';
 import { DaoError } from '../../../errors/DaoError';
 import { ErrorCode } from '../../../errors/errorCodes';
 import { BaseDynamoDao } from './BaseDynamoDao';
+
+// Hashed-email matching expects the address trimmed and lowercased before hashing.
+export const hashEmail = (email: string): string =>
+  createHash('sha256').update(email.trim().toLowerCase()).digest('hex');
 
 /**
  * Extended User type with BaseObject fields for DAO operations
@@ -308,16 +313,25 @@ export class UserDynamoDao extends BaseDynamoDao<UserWithBaseFields, StoredUserW
 
   /**
    * Gets a user by ID for session deserialization: the usual hydrated user (sensitive data
-   * stripped) plus the stored sessionVersion, from a single read.
+   * stripped) plus the stored sessionVersion, from a single read. A user who consented to hashed
+   * emails also gets emailHash, which pages pass to the ad network (serverutils/render.ts); it's
+   * computed here because the hydrated user has no email.
    */
-  public async getByIdForSession(id: string): Promise<{ user: User; sessionVersion: number } | undefined> {
+  public async getByIdForSession(
+    id: string,
+  ): Promise<{ user: User & { emailHash?: string }; sessionVersion: number } | undefined> {
     const stored = await this.getByIdWithSensitiveData(id);
 
     if (!stored) {
       return undefined;
     }
 
-    return { user: await this.hydrateItem(stored), sessionVersion: stored.sessionVersion ?? 0 };
+    const user: User & { emailHash?: string } = await this.hydrateItem(stored);
+    if (stored.consentToHashedEmail && stored.email) {
+      user.emailHash = hashEmail(stored.email);
+    }
+
+    return { user, sessionVersion: stored.sessionVersion ?? 0 };
   }
 
   /**

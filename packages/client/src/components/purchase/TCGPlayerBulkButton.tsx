@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 
-import { cardIsToken, cardName, cardPrice } from '@utils/cardutil';
+import { cardIsToken, cardName, cardBulkPrice } from '@utils/cardutil';
 import Card from '@utils/datatypes/Card';
 
 import { Flexbox } from 'components/base/Layout';
@@ -37,7 +37,7 @@ const TCGPlayerBulkButton: React.FC<MassBuyButtonProps> = ({ cards, block = true
     affiliateurl: tcgplayerAffiliate,
   };
 
-  const price = useMemo(() => cards.reduce((acc, card) => acc + (cardPrice(card) ?? 0), 0), [cards]);
+  const price = useMemo(() => cards.reduce((acc, card) => acc + (cardBulkPrice(card) ?? 0), 0), [cards]);
 
   return (
     <Form method="POST" action={tcgMassEntryUrl} formData={formData} ref={formRef}>

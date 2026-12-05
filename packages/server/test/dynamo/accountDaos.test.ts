@@ -14,7 +14,7 @@ import { UserRoles } from '@utils/datatypes/User';
 
 import { PasswordResetDynamoDao } from '../../src/dynamo/dao/PasswordResetDynamoDao';
 import { PatronDynamoDao } from '../../src/dynamo/dao/PatronDynamoDao';
-import { UserDynamoDao } from '../../src/dynamo/dao/UserDynamoDao';
+import { hashEmail, UserDynamoDao } from '../../src/dynamo/dao/UserDynamoDao';
 
 const TABLE = 'TEST_TABLE';
 
@@ -98,6 +98,21 @@ describe('UserDynamoDao sensitive data', () => {
 
     send.mockResolvedValue({});
     expect(await dao.getByIdForSession('user-1')).toBeUndefined();
+  });
+
+  it('gives the session user a hash of the normalized email only when they consented', async () => {
+    send.mockResolvedValue(getResponse(storedUser({ email: ' Alice@Example.com ', consentToHashedEmail: true })));
+    const consented = await dao.getByIdForSession('user-1');
+    // sha256('alice@example.com'), hex
+    expect(consented?.user.emailHash).toBe('ff8d9819fc0e12bf0d24892e45987e249a28dce836a85cad60e28eaaa8c6d976');
+    expect(hashEmail('alice@example.com')).toBe(consented?.user.emailHash);
+    expect(consented?.user).not.toHaveProperty('email');
+
+    send.mockResolvedValue(getResponse(storedUser({ consentToHashedEmail: false })));
+    expect((await dao.getByIdForSession('user-1'))?.user).not.toHaveProperty('emailHash');
+
+    send.mockResolvedValue(getResponse(storedUser()));
+    expect((await dao.getByIdForSession('user-1'))?.user).not.toHaveProperty('emailHash');
   });
 
   it('removes cleared fields from the stored row', async () => {

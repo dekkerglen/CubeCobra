@@ -6,6 +6,7 @@ import Joi from 'joi';
 import { cardFromId } from 'serverutils/carddb';
 import { addBasics, basicsBoardFor, getBasicCardsFromCube } from 'serverutils/cube';
 import { isCubeViewable } from 'serverutils/cubefn';
+import { rememberAnonymousDraft } from 'serverutils/draftAccess';
 import { handleRouteError, redirect } from 'serverutils/render';
 import { recordSiteActivity } from 'serverutils/siteActivity';
 
@@ -42,11 +43,6 @@ const handler = async (req: Request, res: Response) => {
     if (!cubeId) {
       req.flash('danger', 'Cube not found');
       return redirect(req, res, '/404');
-    }
-
-    if (!req.user) {
-      req.flash('danger', 'You must be logged in to start a draft');
-      return redirect(req, res, `/cube/playtest/${encodeURIComponent(cubeId)}`);
     }
 
     const cube = await cubeDao.getById(cubeId);
@@ -159,6 +155,9 @@ const handler = async (req: Request, res: Response) => {
     addBasics(draft, basicsToAdd);
 
     const draftId = await draftDao.createDraft(draft);
+    if (!req.user) {
+      rememberAnonymousDraft(req, draftId);
+    }
     recordSiteActivity('draftsStarted', req.logger);
 
     return redirect(req, res, `/draft/${draftId}`);

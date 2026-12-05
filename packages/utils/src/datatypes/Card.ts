@@ -85,6 +85,9 @@ export interface CardDetails {
   border_color: 'black' | 'white' | 'silver' | 'gold' | 'borderless';
   language: string;
   tcgplayer_id?: string;
+  // Product page path relative to cardkingdom.com, from Card Kingdom's pricelist. Unset for
+  // printings Card Kingdom doesn't list.
+  cardkingdom_path?: string;
   mtgo_id: number;
   layout: string;
   full_art: boolean;
@@ -100,6 +103,10 @@ export interface CardDetails {
     tix?: number;
     ck?: number; // Cardkingdom price
     mp?: number; // Manapool price
+    // Cheapest TCGplayer and Card Kingdom prices across every printing of this card, for
+    // their bulk orders, which match by name. See update_cards.ts.
+    usd_cheapest?: number;
+    ck_cheapest?: number;
   };
   tokens: string[];
   set_name: string;

@@ -2,6 +2,7 @@ import DraftType from '@utils/datatypes/Draft';
 import { setupPicks } from '@utils/draftutil';
 import { cubeDao, draftDao } from 'dynamo/daos';
 import { isCubeViewable } from 'serverutils/cubefn';
+import { rememberAnonymousDraft } from 'serverutils/draftAccess';
 import { handleRouteError, redirect } from 'serverutils/render';
 
 import { Request, Response } from '../../../types/express';
@@ -71,6 +72,9 @@ const handler = async (req: Request, res: Response) => {
     }
 
     const id = await draftDao.createDraft(draft);
+    if (!req.user) {
+      rememberAnonymousDraft(req, id);
+    }
 
     return redirect(req, res, `/draft/${id}`);
   } catch (err) {

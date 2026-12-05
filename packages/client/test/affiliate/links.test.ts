@@ -1,5 +1,6 @@
 import { createCard, createCardDetails } from '../../../server/test/test-utils/data';
 import {
+  cardKingdomBulkLink,
   getBulkManaPoolLink,
   getCardHoarderLink,
   getCardKingdomLink,
@@ -10,25 +11,37 @@ import {
 } from '../../src/utils/Affiliate';
 
 describe('TCGPlayer', () => {
-  it('should generate a valid link for a card with a TCGPlayer ID', () => {
-    const card = createCard({ details: createCardDetails({ tcgplayer_id: 'tcg-card-id' }) });
-    const uri = 'https://shop.tcgplayer.com/product/productsearch?id=tcg-card-id';
+  const affiliate = 'https://partner.tcgplayer.com/c/5760114/1830156/21018';
+  const search = 'https://www.tcgplayer.com/search/magic/product?productLineName=magic&q=';
 
-    expect(getTCGLink(card)).toEqual(`${tcgplayerAffiliate}?u=${encodeURI(uri)}`);
+  it('should generate a valid link for a card with a TCGPlayer ID', () => {
+    const card = createCard({ details: createCardDetails({ tcgplayer_id: '35427' }) });
+
+    expect(getTCGLink(card)).toEqual(`${affiliate}?u=${encodeURIComponent('https://www.tcgplayer.com/product/35427')}`);
   });
 
   it('should generate a valid link for a card without a TCGPlayer ID', () => {
     const card = createCard({ details: createCardDetails({ name: 'Lightning Bolt' }) });
-    const uri = `https://shop.tcgplayer.com/productcatalog/product/show?ProductName=Lightning Bolt`;
 
-    expect(getTCGLink(card)).toEqual(`${tcgplayerAffiliate}?u=${encodeURI(uri)}`);
+    expect(getTCGLink(card)).toEqual(`${affiliate}?u=${encodeURIComponent(`${search}Lightning%20Bolt`)}`);
   });
 
   it('should generate a valid link for a token', () => {
     const token = createCard({ details: createCardDetails({ name: 'Human Soldier', isToken: true }) });
-    const uri = `https://shop.tcgplayer.com/productcatalog/product/show?ProductName=Human Soldier Token`;
 
-    expect(getTCGLink(token)).toEqual(`${tcgplayerAffiliate}?u=${encodeURI(uri)}`);
+    expect(getTCGLink(token)).toEqual(`${affiliate}?u=${encodeURIComponent(`${search}Human%20Soldier%20Token`)}`);
+  });
+
+  it('should keep the whole store link in u', () => {
+    const card = createCard({ details: createCardDetails({ name: 'Smash & Grab' }) });
+    const params = new URL(getTCGLink(card)).searchParams;
+
+    expect([...params.keys()]).toEqual(['u']);
+    expect(params.get('u')).toEqual(`${search}Smash%20%26%20Grab`);
+  });
+
+  it('should leave mass entry on the existing affiliate link', () => {
+    expect(tcgplayerAffiliate).toEqual('https://tcgplayer.pxf.io/c/5760114/1830156/21018');
   });
 
   it('should generate handle no card details', () => {
@@ -100,20 +113,31 @@ describe('Card Hoarder', () => {
 });
 
 describe('Card Kingdom', () => {
-  it('should generate a valid link for a card with a Card Kingdom', () => {
+  it("should link the product page from Card Kingdom's pricelist", () => {
     const card = createCard({
       details: createCardDetails({
-        name: 'Oko, Thief of Crowns',
-        set_name: 'Throne of Eldraine',
-        collector_number: '197',
+        name: 'Lightning Bolt',
+        set_name: 'Unlimited Edition',
+        cardkingdom_path: 'mtg/unlimited/lightning-bolt',
       }),
     });
 
-    const encodedSetName = 'throne-of-eldraine';
-    const encodedCardName = 'oko-thief-of-crowns';
+    expect(getCardKingdomLink(card)).toEqual(
+      'https://www.cardkingdom.com/mtg/unlimited/lightning-bolt?partner=CubeCobra&utm_source=CubeCobra&utm_medium=affiliate&utm_campaign=CubeCobra',
+    );
+  });
+
+  it('should search by name for a printing Card Kingdom does not list', () => {
+    const card = createCard({
+      details: createCardDetails({ name: 'Oko, Thief of Crowns', set_name: 'Throne of Eldraine' }),
+    });
 
     expect(getCardKingdomLink(card)).toEqual(
-      `https://www.cardkingdom.com/mtg/${encodedSetName}/${encodedCardName}?partner=CubeCobra&utm_source=CubeCobra&utm_medium=affiliate&utm_campaign=CubeCobra`,
+      'https://www.cardkingdom.com/catalog/search?search=header&filter%5Bname%5D=Oko%2C%20Thief%20of%20Crowns&partner=CubeCobra&utm_source=CubeCobra&utm_medium=affiliate&utm_campaign=CubeCobra',
     );
+  });
+
+  it('should credit bulk orders to Cube Cobra', () => {
+    expect(new URL(cardKingdomBulkLink).searchParams.get('partner')).toEqual('CubeCobra');
   });
 });
