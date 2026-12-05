@@ -30,10 +30,12 @@ const MAX_CPM = 200;
 // The subset of NitroPay's event details that's recorded (nitroAds.adRequested, .adResult, .rendered).
 export interface NitroEventDetail {
   id?: string;
+  requestId?: string;
   status?: string;
   refresh?: boolean;
   late?: boolean;
   adInfo?: {
+    requestId?: string;
     cpm?: number;
     width?: number;
     height?: number;
@@ -106,6 +108,8 @@ export const createAdCollector = ({ page, device, rate, readSignals, readAdBlock
   let placements = new Map<string, AdPlacementCounts>();
   let sizes = new Map<string, AdSizeCounts>();
   let seq = 0;
+  // Requests that ended without a fill; a render for one of these is a late fill.
+  const unfilledRequests = new Set<string>();
 
   const countsFor = (id: string | undefined): AdPlacementCounts | null => {
     if (!id) return null;
@@ -118,12 +122,12 @@ export const createAdCollector = ({ page, device, rate, readSignals, readAdBlock
     return counts;
   };
 
-  const recordFill = (counts: AdPlacementCounts, detail: NitroEventDetail) => {
+  const recordFill = (counts: AdPlacementCounts, detail: NitroEventDetail, refresh: boolean) => {
     const rawCpm = Number(detail.adInfo?.cpm);
     const cpm = Number.isFinite(rawCpm) ? Math.min(Math.max(rawCpm, 0), MAX_CPM) : 0;
     counts.filled += 1;
     counts.cpmSum += cpm;
-    if (detail.refresh) {
+    if (refresh) {
       counts.refreshFilled += 1;
       counts.refreshCpmSum += cpm;
     }
@@ -153,20 +157,28 @@ export const createAdCollector = ({ page, device, rate, readSignals, readAdBlock
     const counts = countsFor(detail.id);
     if (!counts) return;
     if (detail.status === 'filled') {
-      recordFill(counts, detail);
+      recordFill(counts, detail, !!detail.refresh);
       return;
     }
     const counter = AD_RESULT_COUNTERS[detail.status as keyof typeof AD_RESULT_COUNTERS];
     if (counter) counts[counter] += 1;
+    if (detail.requestId) unfilledRequests.add(detail.requestId);
   };
 
-  // A fill that arrived after its request was already reported as timed out.
+  // An on-time render was already counted by its filled adResult; a late one wasn't. Late renders
+  // are either a fill for a request already reported unfilled (usually timed out) or a refresh:
+  // NitroPay sends no adRequested or adResult for refreshes, only this event.
   const onRendered = (detail: NitroEventDetail) => {
     if (!detail.late) return;
     const counts = countsFor(detail.id);
     if (!counts) return;
-    counts.late += 1;
-    recordFill(counts, detail);
+    const requestId = detail.requestId ?? detail.adInfo?.requestId;
+    if (requestId && unfilledRequests.delete(requestId)) {
+      counts.late += 1;
+      recordFill(counts, detail, false);
+    } else {
+      recordFill(counts, detail, true);
+    }
   };
 
   const flush = () => {

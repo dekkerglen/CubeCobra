@@ -25,13 +25,16 @@ const binFor = (windowMinutes: number): string => {
   return '1d';
 };
 
-const SUMS = AD_METRICS.map((metric) => `sum(${metric}) as ${metric}`).join(', ');
+// Logs Insights returns nothing for a sum aliased to its own field's name (sum(filled) as filled),
+// so every alias gets a suffix.
+const total = (metric: string): string => `${metric}Total`;
+const SUMS = AD_METRICS.map((metric) => `sum(${metric}) as ${total(metric)}`).join(', ');
 const MAX_ROWS = 10000;
 
 const metricsOf = (row: InsightsRow): AdMetrics => {
   const metrics = emptyAdMetrics();
   for (const metric of AD_METRICS) {
-    metrics[metric] = Number(row[metric]) || 0;
+    metrics[metric] = Number(row[total(metric)]) || 0;
   }
   return metrics;
 };
@@ -122,7 +125,7 @@ export const adTelemetryQueryHandler = async (req: Request, res: Response) => {
       runTimeSeries({
         logGroupName,
         statsAndFilter:
-          "filter kind != 'size' | stats sum(pageviews) as pageviews, sum(filled) as impressions, sum(revenue) as revenue",
+          "filter kind != 'size' | stats sum(pageviews) as views, sum(filled) as impressions, sum(revenue) as earned",
         binInterval: binFor(windowMinutes),
         startTimeMs,
         endTimeMs,
@@ -133,9 +136,9 @@ export const adTelemetryQueryHandler = async (req: Request, res: Response) => {
       ...buildAdReport(mainRows, geoRows),
       points: points.map((p) => ({
         t: p.t,
-        pageviews: p.pageviews ?? 0,
+        pageviews: p.views ?? 0,
         impressions: p.impressions ?? 0,
-        revenue: p.revenue ?? 0,
+        revenue: p.earned ?? 0,
       })),
     };
     return res.status(200).send({

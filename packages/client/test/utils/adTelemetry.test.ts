@@ -74,11 +74,11 @@ describe('createAdCollector', () => {
       status: 'filled',
       adInfo: { cpm: 1.5, width: 320, height: 50, hashedEmail: true },
     });
-    c.onRequested({ id: 'mobile-banner', refresh: true });
-    c.onResult({ id: 'mobile-banner', status: 'timeout', refresh: true });
-    c.onRendered({ id: 'mobile-banner', late: true, refresh: true, adInfo: { cpm: 0.5, width: 300, height: 50 } });
-    c.onRequested({ id: 'mobile-banner', refresh: true });
-    c.onResult({ id: 'mobile-banner', status: 'error', refresh: true });
+    c.onRequested({ id: 'mobile-banner' });
+    c.onResult({ id: 'mobile-banner', requestId: 'r2', status: 'timeout' });
+    c.onRendered({ id: 'mobile-banner', requestId: 'r2', late: true, adInfo: { cpm: 0.5, width: 300, height: 50 } });
+    c.onRequested({ id: 'mobile-banner' });
+    c.onResult({ id: 'mobile-banner', requestId: 'r3', status: 'error' });
     c.flush();
 
     const [beacon] = c.sent;
@@ -86,14 +86,12 @@ describe('createAdCollector', () => {
       expect.objectContaining({
         placement: 'mobile-banner',
         requests: 3,
-        refreshRequests: 2,
         filled: 2,
         timedOut: 1,
         errored: 1,
         late: 1,
         cpmSum: 2,
-        refreshFilled: 1,
-        refreshCpmSum: 0.5,
+        refreshFilled: 0,
         hashedFilled: 1,
         hashedCpmSum: 1.5,
       }),
@@ -102,6 +100,19 @@ describe('createAdCollector', () => {
       { placement: 'mobile-banner', size: '320x50', filled: 1, cpmSum: 1.5 },
       { placement: 'mobile-banner', size: '300x50', filled: 1, cpmSum: 0.5 },
     ]);
+  });
+
+  it('counts a late render with no unfilled request behind it as a refresh', () => {
+    const c = collector();
+    c.onRequested({ id: 'banner' });
+    c.onResult({ id: 'banner', requestId: 'r1', status: 'filled', adInfo: { cpm: 1 } });
+    c.onRendered({ id: 'banner', requestId: 'r1', late: true, adInfo: { cpm: 0.8 } });
+    c.onRendered({ id: 'banner', requestId: 'r1', late: true, adInfo: { cpm: 0.6 } });
+    c.flush();
+
+    expect(c.sent[0].placements[0]).toEqual(
+      expect.objectContaining({ requests: 1, filled: 3, late: 0, refreshFilled: 2, refreshCpmSum: 1.4 }),
+    );
   });
 
   it('ignores on-time renders, since adResult already counted them', () => {

@@ -26,8 +26,10 @@ export type AdResultCounter = (typeof AD_RESULT_COUNTERS)[keyof typeof AD_RESULT
 export type AdPlacementCounts = {
   placement: string;
   requests: number;
+  // Always 0 in practice: NitroPay sends no adRequested for refreshes. Refresh fills are counted
+  // from their render instead, in refreshFilled.
   refreshRequests: number;
-  // Filled after NitroPay had already reported the request as timed out; also counted in filled.
+  // Filled after NitroPay had already reported the request unfilled; also counted in filled.
   late: number;
   cpmSum: number;
   refreshFilled: number;

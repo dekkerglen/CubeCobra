@@ -3,22 +3,22 @@ import { InsightsRow } from '../../src/serverutils/cloudwatchInsights';
 
 describe('buildAdReport', () => {
   const mainRows: InsightsRow[] = [
-    { dims: 'page|CubeListPage|mobile|-|-', pageviews: '100', sdkLoaded: '80', adBlock: '20' },
-    { dims: 'page|CardPage|desktop|-|-', pageviews: '50', sdkLoaded: '50', adBlock: '0' },
+    { dims: 'page|CubeListPage|mobile|-|-', pageviewsTotal: '100', sdkLoadedTotal: '80', adBlockTotal: '20' },
+    { dims: 'page|CardPage|desktop|-|-', pageviewsTotal: '50', sdkLoadedTotal: '50', adBlockTotal: '0' },
     {
       dims: 'placement|CubeListPage|mobile|mobile-banner|-',
-      requests: '120',
-      filled: '90',
-      skipped: '10',
-      revenue: '0.09',
+      requestsTotal: '120',
+      filledTotal: '90',
+      skippedTotal: '10',
+      revenueTotal: '0.09',
     },
-    { dims: 'placement|CardPage|desktop|banner|-', requests: '60', filled: '40', revenue: '0.2' },
-    { dims: 'size|CardPage|desktop|banner|728x90', filled: '40', revenue: '0.2' },
+    { dims: 'placement|CardPage|desktop|banner|-', requestsTotal: '60', filledTotal: '40', revenueTotal: '0.2' },
+    { dims: 'size|CardPage|desktop|banner|728x90', filledTotal: '40', revenueTotal: '0.2' },
   ];
   const geoRows: InsightsRow[] = [
-    { kind: 'page', geo: 'US', pageviews: '120' },
-    { kind: 'placement', geo: 'US', filled: '100', revenue: '0.25' },
-    { kind: 'size', geo: 'US', filled: '40', revenue: '0.2' },
+    { kind: 'page', geo: 'US', pageviewsTotal: '120' },
+    { kind: 'placement', geo: 'US', filledTotal: '100', revenueTotal: '0.25' },
+    { kind: 'size', geo: 'US', filledTotal: '40', revenueTotal: '0.2' },
   ];
 
   it('totals page and placement rows without double counting size rows', () => {

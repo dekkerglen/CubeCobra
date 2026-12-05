@@ -31,7 +31,8 @@ const dollars = (value: number | null): string => (value === null ? DASH : `$${v
 
 // Requests the ad network actually ran: skipped and cancelled ones never reached an auction.
 const auctions = (m: AdMetrics): number => m.requests - m.skipped - m.cancelled;
-const fillRate = (m: AdMetrics): number | null => ratio(m.filled, auctions(m));
+// Refresh fills have no request event, so they're left out of the fill rate.
+const fillRate = (m: AdMetrics): number | null => ratio(m.filled - m.refreshFilled, auctions(m));
 const avgCpm = (revenue: number, filled: number): number | null => ratio(revenue * 1000, filled);
 const rpm = (m: AdMetrics): number | null => ratio(m.revenue * 1000, m.pageviews);
 
@@ -175,7 +176,7 @@ const AdsTab: React.FC = () => {
               'Fill rate',
               'Timed out',
               'Blocked',
-              'Refreshes',
+              'From refresh',
               'Avg CPM',
               'Est. revenue',
             ]}
@@ -185,7 +186,7 @@ const AdsTab: React.FC = () => {
               'Fill rate': percent(fillRate(row)),
               'Timed out': percent(ratio(row.timedOut, auctions(row))),
               Blocked: percent(ratio(row.blocked, auctions(row))),
-              Refreshes: percent(ratio(row.refreshRequests, row.requests)),
+              'From refresh': percent(ratio(row.refreshFilled, row.filled)),
               'Avg CPM': dollars(avgCpm(row.revenue, row.filled)),
               'Est. revenue': dollars(row.revenue),
             }))}
