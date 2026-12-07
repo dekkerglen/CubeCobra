@@ -403,6 +403,21 @@
 }
 
 /*
+ * NitroPay sizes a banner's frame once, with an inline width, from the slot as it was when the ad was
+ * requested. When the column narrows later (the cube sidebar opening, the left menu expanding) the frame
+ * would hold the slot open and spill over the sidebar. Capping lets the slot shrink with its column, and
+ * the next refresh is then sized to fit.
+ */
+#banner,
+[id^='feed-banner-'],
+#banner iframe,
+#banner .report-link,
+[id^='feed-banner-'] iframe,
+[id^='feed-banner-'] .report-link {
+  max-width: 100%;
+}
+
+/*
  * Ad slots, outlined — development only.
  *
  * The slot divs are empty until the ad network fills them, which it never does locally: the
