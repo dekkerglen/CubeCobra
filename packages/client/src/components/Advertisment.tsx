@@ -2,6 +2,7 @@ import React, { useContext } from 'react';
 
 import AdsContext from '../contexts/AdsContext';
 import useMount from '../hooks/UseMount';
+import { watchAdAnchor } from '../utils/adAnchorSpace';
 
 interface MediaTypes {
   desktop: string;
@@ -149,6 +150,7 @@ const Advertisment: React.FC<AdvertismentProps> = ({
           // screen, an anchor is always in view.
           renderVisibleOnly: false,
         });
+        watchAdAnchor(placementId);
       } else if (format === 'floating') {
         window.nitroAds.createAd(placementId, {
           format,

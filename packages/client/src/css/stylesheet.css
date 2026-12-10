@@ -702,10 +702,6 @@ img.mana-symbol-sm {
   max-height: 50vh;
 }
 
-.max-h-95\/100 {
-  max-height: 95dvh;
-}
-
 /* Hero search featured-cubes marquee */
 @keyframes hero-marquee {
   from {

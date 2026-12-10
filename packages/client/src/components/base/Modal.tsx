@@ -74,7 +74,10 @@ export const Modal: React.FC<ModalProps> = ({
                 leaveFrom="opacity-100 translate-y-0 sm:scale-100"
                 leaveTo="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
               >
-                <div className={classNames('p-4 pb-20', offsetClassName)}>
+                {/* The bottom space and the scrollable cap both leave room for the sticky footer
+                 * ad, whose height utils/adAnchorSpace keeps in --ad-anchor-height (0 without one),
+                 * so the modal's buttons never sit under it. */}
+                <div className={classNames('p-4 pb-[calc(5rem_+_var(--ad-anchor-height,0px))]', offsetClassName)}>
                   <DialogPanel
                     className={classNames(
                       'relative transform rounded-md border border-border bg-bg-accent text-left text-text shadow-xl transition-all w-full flex flex-col',
@@ -82,7 +85,7 @@ export const Modal: React.FC<ModalProps> = ({
                         /* To be scrollable the modal must have a maximum height, and here we make it the whole viewport (minus some margin basically)
                          * 95% of the dynamic view port height (dvh units) works well for both desktop and mobile
                          */
-                        'overflow-hidden max-h-95/100': scrollable,
+                        'overflow-hidden max-h-[calc(95dvh_-_var(--ad-anchor-height,0px))]': scrollable,
                       },
                       panelClassName,
                     )}
