@@ -28,14 +28,21 @@ export const handler = async (req: Request, res: Response) => {
       return redirect(req, res, '/404');
     }
 
+    const baseUrl = getBaseUrl();
+    const metadata = generateMeta(cube.brief, cube.image.uri, `${baseUrl}/draft/${encodeURIComponent(req.params.id!)}`);
+
     // Only whoever started a draft can play it; anyone following a shared link would otherwise
-    // draft along and then fail to finish.
+    // draft along and then fail to finish. They're offered a copy of the same packs instead.
     if (!isDraftOwner(req, draft)) {
-      req.flash('danger', 'Not authorized');
-      return redirect(req, res, `/cube/playtest/${encodeURIComponent(cube.id)}`);
+      return render(
+        req,
+        res,
+        'CubeDraftCopyPage',
+        { cube, draftId: draft.id },
+        { title: `${abbreviate(cube.name)} - Draft`, metadata },
+      );
     }
 
-    const baseUrl = getBaseUrl();
     return render(
       req,
       res,
@@ -44,10 +51,7 @@ export const handler = async (req: Request, res: Response) => {
         cube,
         draft,
       },
-      {
-        title: `${abbreviate(cube.name)} - Draft`,
-        metadata: generateMeta(cube.brief, cube.image.uri, `${baseUrl}/draft/${encodeURIComponent(req.params.id!)}`),
-      },
+      { title: `${abbreviate(cube.name)} - Draft`, metadata },
     );
   } catch (err) {
     return handleRouteError(req, res, err as Error, '/404');

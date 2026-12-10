@@ -30,10 +30,15 @@ describe('Draft page', () => {
     (cubeDao.getById as jest.Mock).mockResolvedValue(cube);
   });
 
-  const expectNotAuthorized = (flash: jest.Mock) => {
-    expect(render.render).not.toHaveBeenCalled();
-    expect(flash).toHaveBeenCalledWith('danger', 'Not authorized');
-    expect(render.redirect).toHaveBeenCalledWith(expect.anything(), expect.anything(), `/cube/playtest/${cube.id}`);
+  const expectCopyOffered = (draft: { id: string }) => {
+    expect(render.redirect).not.toHaveBeenCalled();
+    expect(render.render).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.anything(),
+      'CubeDraftCopyPage',
+      { cube, draftId: draft.id },
+      expect.anything(),
+    );
   };
 
   it('renders for the account that started it', async () => {
@@ -51,28 +56,25 @@ describe('Draft page', () => {
     );
   });
 
-  it('turns away another user following a shared link', async () => {
+  it('offers another user following a shared link a copy', async () => {
     const draft = createDraft({ owner });
     (draftDao.getById as jest.Mock).mockResolvedValue(draft);
-    const flash = jest.fn();
 
     await call(draftPageHandler)
       .as(createUser({ id: 'someone-else' }))
-      .withFlash(flash)
       .withParams({ id: draft.id })
       .send();
 
-    expectNotAuthorized(flash);
+    expectCopyOffered(draft);
   });
 
-  it('turns away a logged out visitor', async () => {
+  it('offers a logged out visitor a copy', async () => {
     const draft = createDraft({ owner });
     (draftDao.getById as jest.Mock).mockResolvedValue(draft);
-    const flash = jest.fn();
 
-    await call(draftPageHandler).withFlash(flash).withParams({ id: draft.id }).send();
+    await call(draftPageHandler).withParams({ id: draft.id }).send();
 
-    expectNotAuthorized(flash);
+    expectCopyOffered(draft);
   });
 
   describe('started while logged out', () => {
@@ -97,16 +99,13 @@ describe('Draft page', () => {
       );
     });
 
-    it('turns away any other session', async () => {
-      const flash = jest.fn();
-
+    it('offers any other session a copy', async () => {
       await call(draftPageHandler)
         .withRequest({ session: {} } as any)
-        .withFlash(flash)
         .withParams({ id: anonymous.id })
         .send();
 
-      expectNotAuthorized(flash);
+      expectCopyOffered(anonymous);
     });
   });
 });

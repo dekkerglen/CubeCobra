@@ -7,7 +7,7 @@ import { handleRouteError, redirect } from 'serverutils/render';
 
 import { Request, Response } from '../../../types/express';
 
-const handler = async (req: Request, res: Response) => {
+export const handler = async (req: Request, res: Response) => {
   try {
     if (!req.params.id) {
       req.flash('danger', 'Draft ID is required');
@@ -19,18 +19,6 @@ const handler = async (req: Request, res: Response) => {
     if (!base) {
       req.flash('danger', 'Deck not found');
       return redirect(req, res, '/404');
-    }
-
-    const seatParam = req.params.seat;
-    if (!seatParam) {
-      req.flash('danger', 'Seat parameter is required');
-      return redirect(req, res, `/cube/deck/${req.params.id}`);
-    }
-
-    const seat = parseInt(seatParam, 10);
-    if (!Number.isInteger(seat) || seat < 0 || seat >= base.seats.length) {
-      req.flash('danger', 'Invalid seat index to redraft as.');
-      return redirect(req, res, `/cube/deck/${req.params.id}`);
     }
 
     const cube = await cubeDao.getById(base.cube);
@@ -51,7 +39,10 @@ const handler = async (req: Request, res: Response) => {
       date: new Date().valueOf(),
       type: base.type,
       InitialState: base.InitialState,
+      LoreSeekerPacks: base.LoreSeekerPacks,
+      seed: base.seed,
       basics: base.basics,
+      basicsBoard: base.basicsBoard,
       cards: base.cards,
       seats: [],
       complete: false,
