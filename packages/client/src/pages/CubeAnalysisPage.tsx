@@ -47,9 +47,10 @@ import { hasTopicArchetypes } from '../utils/archetypes';
 interface CubeAnalysisPageProps {
   cubeAnalytics: any;
   tokenMap: { [key: string]: CardType };
+  conjuredMap?: { [key: string]: CardType };
 }
 
-const CubeAnalysisPage: React.FC<CubeAnalysisPageProps> = ({ cubeAnalytics, tokenMap }) => {
+const CubeAnalysisPage: React.FC<CubeAnalysisPageProps> = ({ cubeAnalytics, tokenMap, conjuredMap }) => {
   const analysisViewContext = React.useContext(AnalysisViewContext);
   const view = analysisViewContext?.view || 'averages';
   const boards = analysisViewContext?.boards ?? ['mainboard'];
@@ -184,7 +185,7 @@ const CubeAnalysisPage: React.FC<CubeAnalysisPageProps> = ({ cubeAnalytics, toke
       content = <Playtest />;
       break;
     case 'tokens':
-      content = <Tokens tokenMap={tokenMap} />;
+      content = <Tokens tokenMap={tokenMap} conjuredMap={conjuredMap} />;
       break;
     case 'keywords':
       content = <Keywords />;
@@ -235,12 +236,25 @@ interface CubeAnalysisPageWrapperProps {
   cards: CubeCards;
   cubeAnalytics: any; // Adjust the type as needed
   tokenMap: { [key: string]: CardType };
+  conjuredMap?: { [key: string]: CardType };
 }
 
-const CubeAnalysisPageWrapper: React.FC<CubeAnalysisPageWrapperProps> = ({ cube, cards, cubeAnalytics, tokenMap }) => {
+const CubeAnalysisPageWrapper: React.FC<CubeAnalysisPageWrapperProps> = ({
+  cube,
+  cards,
+  cubeAnalytics,
+  tokenMap,
+  conjuredMap,
+}) => {
   return (
     <AnalysisViewContextProvider>
-      <AnalysisViewContextProviderInner cube={cube} cards={cards} cubeAnalytics={cubeAnalytics} tokenMap={tokenMap} />
+      <AnalysisViewContextProviderInner
+        cube={cube}
+        cards={cards}
+        cubeAnalytics={cubeAnalytics}
+        tokenMap={tokenMap}
+        conjuredMap={conjuredMap}
+      />
     </AnalysisViewContextProvider>
   );
 };
@@ -250,6 +264,7 @@ const AnalysisViewContextProviderInner: React.FC<CubeAnalysisPageWrapperProps> =
   cards,
   cubeAnalytics,
   tokenMap,
+  conjuredMap,
 }) => {
   const analysisViewContext = React.useContext(AnalysisViewContext);
   const view = analysisViewContext?.view || 'averages';
@@ -257,7 +272,7 @@ const AnalysisViewContextProviderInner: React.FC<CubeAnalysisPageWrapperProps> =
   return (
     <MainLayout useContainer={false}>
       <CubeLayout cube={cube} cards={cards} activeLink={view}>
-        <CubeAnalysisPage cubeAnalytics={cubeAnalytics} tokenMap={tokenMap} />
+        <CubeAnalysisPage cubeAnalytics={cubeAnalytics} tokenMap={tokenMap} conjuredMap={conjuredMap} />
       </CubeLayout>
     </MainLayout>
   );

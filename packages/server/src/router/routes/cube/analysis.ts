@@ -1,7 +1,7 @@
 import miscutil from '@utils/Util';
 import { cubeDao } from 'dynamo/daos';
-import { cardFromId } from 'serverutils/carddb';
 import { abbreviate, isCubeViewable } from 'serverutils/cubefn';
+import { buildConjuredMap, buildTokenMap } from 'serverutils/cubeTokens';
 import generateMeta from 'serverutils/meta';
 import { handleRouteError, redirect, render } from 'serverutils/render';
 import { getBaseUrl } from 'serverutils/util';
@@ -18,31 +18,11 @@ export const analysisHandler = async (req: Request, res: Response) => {
     }
 
     const cards = await cubeDao.getCards(cube.id, undefined, { populate: false });
-    const tokenMap: Record<string, any> = {};
-
-    for (const [boardname, list] of Object.entries(cards)) {
-      if (boardname !== 'id') {
-        for (const card of list as any[]) {
-          const details = cardFromId(card.cardID);
-          if (details?.tokens) {
-            for (const oracle of details.tokens) {
-              const tokenDetails = cardFromId(oracle);
-              tokenMap[oracle] = {
-                tags: [],
-                status: 'Not Owned',
-                colors: tokenDetails.color_identity,
-                cmc: tokenDetails.cmc,
-                cardID: tokenDetails.scryfall_id,
-                type_line: tokenDetails.type,
-                addedTmsp: new Date(),
-                finish: 'Non-foil',
-                details: tokenDetails,
-              };
-            }
-          }
-        }
-      }
-    }
+    const cardIds = Object.entries(cards)
+      .filter(([boardname]) => boardname !== 'id')
+      .flatMap(([, list]) => (list as { cardID: string }[]).map((card) => card.cardID));
+    const tokenMap = buildTokenMap(cardIds);
+    const conjuredMap = buildConjuredMap(cardIds);
 
     const cubeAnalytics = await cubeDao.getAnalytics(cube.id);
 
@@ -55,6 +35,7 @@ export const analysisHandler = async (req: Request, res: Response) => {
         cube,
         cards,
         tokenMap,
+        conjuredMap,
         cubeAnalytics: cubeAnalytics || { cards: [] },
         cubeID: req.params.id,
       },

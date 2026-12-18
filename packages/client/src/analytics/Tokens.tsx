@@ -17,6 +17,7 @@ import {
   isCustomCard,
 } from '@utils/cardutil';
 import CardType from '@utils/datatypes/Card';
+import { pickTokenPrinting } from '@utils/tokenPrintings';
 
 import { AFFILIATE_REL, getTCGLink } from 'utils/Affiliate';
 
@@ -77,15 +78,22 @@ const dedupeCards = (cards: CardType[]) => {
   return [...map.values()];
 };
 
+const creatorsMarkdown = (creators: CardType[]) =>
+  sortCards(dedupeCards(creators))
+    .map((c) => (c.details ? `[[${c.details.name}|${c.details.scryfall_id}]]` : ''))
+    .join('\n\n');
+
 interface TokensProps {
   tokenMap: { [key: string]: CardType };
+  // The cards the cube's cards conjure, by oracle id (see buildConjuredMap).
+  conjuredMap?: { [key: string]: CardType };
 }
 
 interface PositionedCard extends CardType {
   position: number;
 }
 
-const Tokens: React.FC<TokensProps> = ({ tokenMap }) => {
+const Tokens: React.FC<TokensProps> = ({ tokenMap, conjuredMap }) => {
   const { cube } = useContext(CubeContext);
   const { alerts, addAlert, dismissAlerts } = useAlerts();
   const cards = useAnalysisCards();
@@ -98,12 +106,20 @@ const Tokens: React.FC<TokensProps> = ({ tokenMap }) => {
     exportTokens: string[];
     exportCSVRows: string[];
   } => {
+    //tokenMap holds, per token, every printing the cube's cards link to plus the printings that go with
+    //their releases; group them by oracle id, since equivalent tokens from different sets share one.
+    const printingsByOracleId: { [key: string]: CardType[] } = {};
+    for (const tokenCard of Object.values(tokenMap)) {
+      const oracleId = tokenCard.details?.oracle_id;
+      if (oracleId !== undefined) {
+        (printingsByOracleId[oracleId] ??= []).push(tokenCard);
+      }
+    }
+
     const positioned = cards.map((card, index) => ({ ...card, position: index }));
     const byOracleId: { [key: string]: { token: CardType; cards: PositionedCard[] } } = {};
     for (const card of positioned) {
       for (const token of card.details?.tokens || []) {
-        //Equivalent tokens from different sets have their own unique id, but share an oracle id.
-        //Eg 2 1/1 white bird tokens from different sets have card Ids A and B, but share oracle id C
         //tokenMap is built server-side from the saved cube; locally-staged (unsaved) card
         //additions can reference tokens that aren't in it yet, so guard against a missing entry.
         const tokenCard = tokenMap[token];
@@ -123,6 +139,17 @@ const Tokens: React.FC<TokensProps> = ({ tokenMap }) => {
           position: card.position,
         });
       }
+    }
+
+    //Show the printing that goes with a card making the token, not just whichever one was linked first
+    for (const [oracleId, group] of Object.entries(byOracleId)) {
+      const printings = printingsByOracleId[oracleId] || [group.token];
+      const creators = group.cards.flatMap((card) => (card.details ? [card.details] : []));
+      const picked = pickTokenPrinting(
+        printings.flatMap((printing) => (printing.details ? [printing.details] : [])),
+        creators,
+      );
+      group.token = printings.find((printing) => printing.details === picked) ?? group.token;
     }
 
     const sorted = [...Object.entries(byOracleId)];
@@ -166,6 +193,23 @@ const Tokens: React.FC<TokensProps> = ({ tokenMap }) => {
       exportCSVRows,
     };
   }, [cards, tokenMap]);
+
+  // Conjured cards, grouped like tokens: each with the cards on the shown boards that conjure it.
+  const conjuredData = useMemo(() => {
+    const byOracleId: { [key: string]: { card: CardType; creators: CardType[] } } = {};
+    for (const creator of cards) {
+      for (const oracleId of creator.details?.conjures || []) {
+        const conjured = conjuredMap?.[oracleId];
+        if (!conjured) {
+          continue;
+        }
+        (byOracleId[oracleId] ??= { card: conjured, creators: [] }).creators.push(creator);
+      }
+    }
+    return Object.values(byOracleId)
+      .sort((x, y) => compareCards(x.card, y.card))
+      .map(({ card, creators }) => ({ card, cardDescription: creatorsMarkdown(creators) }));
+  }, [cards, conjuredMap]);
 
   const copyToClipboard = useCallback(async () => {
     await navigator.clipboard.writeText(exportTokens.join('\n'));
@@ -225,6 +269,28 @@ const Tokens: React.FC<TokensProps> = ({ tokenMap }) => {
           </Col>
         ))}
       </Row>
+      {conjuredData.length > 0 && (
+        <>
+          <Text semibold lg>
+            Conjured cards ({conjuredData.length})
+          </Text>
+          <Text>The cards your cube conjures by name and which cards conjure each of them.</Text>
+          <Row>
+            {conjuredData.map(({ card, cardDescription }) => (
+              <Col key={card.cardID} xs={6} md={4} lg={3} xxl={2}>
+                <Card className="mb-3">
+                  <Link href={`/tool/card/${encodeURIComponent(card.cardID)}`}>
+                    <CardImage card={card} />
+                  </Link>
+                  <CardBody>
+                    <Markdown markdown={cardDescription} />
+                  </CardBody>
+                </Card>
+              </Col>
+            ))}
+          </Row>
+        </>
+      )}
     </Flexbox>
   );
 };
