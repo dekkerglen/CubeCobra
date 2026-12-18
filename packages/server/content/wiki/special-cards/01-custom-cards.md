@@ -142,6 +142,9 @@ The other [export formats](/wiki/cube-page/header-and-tools#export) carry far le
   custom card's name, with no set.
 - **MTGO (.txt)** and **Arena (.txt)** write the generic name "Custom Card" instead, and MTGO
   combines every custom card into a single line, such as `3 Custom Card`.
-- **Print and Play (.pdf)** prints the custom image, or the blank frame for a card without one.
+- **Print and Play (.pdf)** prints the custom image, or the blank frame for a card without one,
+  followed by the back image if the card has one.
+  Its **Download PDF** button can only include images uploaded to CubeCobra, so a custom image
+  linked from another site is left out of that file; **Print via Browser** includes it.
 
 Game clients only know real cards, so none of them will recognize a custom card in these files.

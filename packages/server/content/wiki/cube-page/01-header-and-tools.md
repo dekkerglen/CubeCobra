@@ -70,7 +70,15 @@ The **Export** menu downloads the list in whichever format your tools need:
 - XMage (.dck)
 - Arena (.txt), which opens a dialog with Arena-specific options first.
 - Print and Play (.pdf), which asks for a few options and then produces a PDF of card images, nine
-  to a page at actual card size on US Letter paper, for proxying the cube at home.
+  to a page at actual card size on US Letter paper, for proxying the cube at home. **Include back
+  faces of double-faced cards**, on by default, prints each double-faced card's back face right
+  after its front, so the pair can be cut out and sleeved back to back; a custom back image counts
+  too. **Print via
+  Browser** opens a print-ready page and your browser's print dialog (choose "Save as PDF" there for
+  a file); **Download PDF** builds the file directly. For security, Download PDF can only include
+  images from Scryfall or uploaded to CubeCobra, so a card whose custom image is linked from another
+  site is left out, and a warning names the cards it skipped. Print via Browser has no such limit,
+  so use it when your cube has custom images hosted elsewhere.
 
 Two checkboxes apply to every format: **Export ALL boards** includes the maybeboard and any
 custom boards instead of just the mainboard, and **Use Filter** exports only the cards matching your
