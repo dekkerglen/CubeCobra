@@ -585,6 +585,18 @@ export const cardColors = (card: Card): string[] => {
   return [];
 };
 
+/**
+ * The card's actual colors, from its mana cost or color indicator. The cube's color override
+ * (card.colors) holds a color identity, so reading it here would make lands such as Stomping
+ * Ground red and green. Custom cards and vouchers have no printing, so their override is used.
+ */
+export const cardPrintedColors = (card: Card): string[] => {
+  if (isCustomOrVoucher(card) || !card.details) {
+    return cardColors(card);
+  }
+  return cardColors({ ...card, colors: undefined });
+};
+
 export const cardColorsAsManaSymbols = (card: Card): ManaSymbol[] => {
   return cardColors(card).map((symbol: string) => symbol.toUpperCase() as ManaSymbol);
 };

@@ -7,7 +7,6 @@ import {
   cardCmc,
   cardCollectorNumber,
   cardColorIdentity,
-  cardColors,
   cardCubeCount,
   cardDevotion,
   cardEdhrecRank,
@@ -22,6 +21,7 @@ import {
   cardPopularity,
   cardPrice,
   cardPriceEur,
+  cardPrintedColors,
   cardRarity,
   cardReleaseDate,
   cardSet,
@@ -963,7 +963,7 @@ export function cardGetLabels(
       getColorCombination,
     );
   } else if (sort === 'Color') {
-    const colors = cardColors(effectiveCard);
+    const colors = cardPrintedColors(effectiveCard);
     if (colors.length === 0) {
       ret = ['Colorless'];
     } else {
@@ -1101,7 +1101,7 @@ export function cardGetLabels(
       ret = [effectiveCard.details?.loyalty ?? '0'];
     }
   } else if (sort === 'Manacost Type') {
-    const colors = cardColors(effectiveCard);
+    const colors = cardPrintedColors(effectiveCard);
     const parsedCost = costWithoutRedundantHybrid(effectiveCard.details?.parsed_cost ?? []);
     if (colors.length > 1 && parsedCost.every((symbol: string) => !symbol.includes('-'))) {
       ret = ['Gold'];

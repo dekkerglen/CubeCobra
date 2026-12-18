@@ -1220,6 +1220,65 @@ describe('Grouping by Color Category', () => {
   });
 });
 
+// A cube card's `colors` field is its color identity (adding a card copies Scryfall's
+// color_identity into it), so sorts about a card's actual color must not read it.
+const createStompingGround = () =>
+  createCard({
+    colors: ['R', 'G'],
+    details: createCardDetails({
+      name: 'Stomping Ground',
+      type: 'Land — Mountain Forest',
+      colors: [],
+      color_identity: ['R', 'G'],
+      parsed_cost: [],
+    }),
+  });
+
+describe('Grouping by Color', () => {
+  const SORT = 'Color';
+
+  it('Puts a land with a colored identity in Colorless', () => {
+    expect(cardGetLabels(createStompingGround(), SORT)).toEqual(['Colorless']);
+  });
+
+  it('Uses the printed colors rather than the color identity', () => {
+    // A red card with a {G} ability in its rules text
+    const card = createCard({
+      colors: ['R', 'G'],
+      details: createCardDetails({ colors: ['R'], color_identity: ['R', 'G'], parsed_cost: ['1', 'r'] }),
+    });
+    expect(cardGetLabels(card, SORT)).toEqual(['Red']);
+  });
+
+  it('Lists every color of a multicolored card', () => {
+    const card = createCard({
+      colors: ['W', 'R'],
+      details: createCardDetails({ colors: ['W', 'R'], color_identity: ['W', 'R'], parsed_cost: ['r', 'w'] }),
+    });
+    expect(cardGetLabels(card, SORT)).toEqual(['White', 'Red']);
+  });
+
+  it('Uses the override for custom cards, which have no printing', () => {
+    expect(cardGetLabels(createCustomCard('Homebrew', { colors: ['U'] }), SORT)).toEqual(['Blue']);
+  });
+});
+
+describe('Grouping by Manacost Type', () => {
+  const SORT = 'Manacost Type';
+
+  it('Does not call a land with a colored identity Gold', () => {
+    expect(cardGetLabels(createStompingGround(), SORT)).toEqual([]);
+  });
+
+  it('Still calls a multicolored mana cost Gold', () => {
+    const card = createCard({
+      colors: ['W', 'R'],
+      details: createCardDetails({ colors: ['W', 'R'], color_identity: ['W', 'R'], parsed_cost: ['r', 'w'] }),
+    });
+    expect(cardGetLabels(card, SORT)).toEqual(['Gold']);
+  });
+});
+
 describe('Grouping by Types', () => {
   const SORT = 'Type';
 
