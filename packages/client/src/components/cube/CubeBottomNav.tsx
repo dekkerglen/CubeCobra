@@ -9,6 +9,7 @@ import classNames from 'classnames';
 import Link from '../base/Link';
 import CubeContext from '../../contexts/CubeContext';
 import UserContext from '../../contexts/UserContext';
+import { AD_ANCHOR_CLEARANCE } from '../../utils/adAnchorSpace';
 
 interface NavItem {
   key: string;
@@ -36,7 +37,8 @@ const CubeBottomNav: React.FC<CubeBottomNavProps> = ({ cube, activeLink }) => {
     const publish = () => root.style.setProperty('--bottom-nav-height', `${nav.offsetHeight}px`);
     publish();
     const observer = new ResizeObserver(publish);
-    observer.observe(nav);
+    // The border box, as the bar also grows by its padding when the anchor ad under it does.
+    observer.observe(nav, { box: 'border-box' });
     return () => {
       observer.disconnect();
       root.style.removeProperty('--bottom-nav-height');
@@ -144,8 +146,9 @@ const CubeBottomNav: React.FC<CubeBottomNavProps> = ({ cube, activeLink }) => {
           'flex justify-around items-center',
           'shadow-[0_-2px_10px_rgba(0,0,0,0.1)]',
         )}
+        // The anchor ad is pinned over the bottom of the screen, above this bar, so the bar pads up past it.
         style={{
-          paddingBottom: shouldShowAds ? '50px' : '0',
+          paddingBottom: shouldShowAds ? AD_ANCHOR_CLEARANCE : '0',
         }}
       >
         {navItems.map((item) => {
