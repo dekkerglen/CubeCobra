@@ -1,6 +1,6 @@
 import React, { useContext, useMemo, useState } from 'react';
 
-import { cardImageUrl } from '@utils/cardutil';
+import { cardImageBackUrl, cardImageUrl } from '@utils/cardutil';
 import Card from '@utils/datatypes/Card';
 import { findViewBySlug } from '@utils/datatypes/Cube';
 import { EXPORT_SORTS, sortForDownload } from '@utils/sorting/Sort';
@@ -9,12 +9,19 @@ import { jsPDF } from 'jspdf';
 import CubeContext from '../../contexts/CubeContext';
 import DisplayContext from '../../contexts/DisplayContext';
 import FilterContext from '../../contexts/FilterContext';
-import useAlerts from '../../hooks/UseAlerts';
+import useAlerts, { Alerts } from '../../hooks/UseAlerts';
 import Button from '../base/Button';
+import Checkbox from '../base/Checkbox';
 import { Flexbox } from '../base/Layout';
 import { Modal, ModalBody, ModalFooter, ModalHeader } from '../base/Modal';
 import Spinner from '../base/Spinner';
 import Text from '../base/Text';
+
+// One printed card slot: a card's front face, or the back face of a double-faced card.
+interface PrintImage {
+  name: string;
+  url: string;
+}
 
 interface PrintAndPlayExportModalProps {
   isOpen: boolean;
@@ -29,12 +36,19 @@ const PrintAndPlayExportModal: React.FC<PrintAndPlayExportModalProps> = ({
   isFilterUsed,
   exportAllBoards = false,
 }) => {
-  const { addAlert } = useAlerts();
+  const { alerts, addAlert, dismissAlerts } = useAlerts();
   const [isGenerating, setIsGenerating] = useState(false);
+  const [includeBackFaces, setIncludeBackFaces] = useState(true);
   const [progress, setProgress] = useState({ current: 0, total: 0 });
   const { cube } = useContext(CubeContext);
   const { activeView } = useContext(DisplayContext);
   const { cardFilter } = useContext(FilterContext)!;
+
+  // Clear alerts on close so the modal reopens in a fresh state.
+  const onClose = () => {
+    setOpen(false);
+    dismissAlerts();
+  };
 
   // Derive boards to export
   const currentViewBoards = useMemo(() => {
@@ -81,9 +95,11 @@ const PrintAndPlayExportModal: React.FC<PrintAndPlayExportModalProps> = ({
   };
 
   // Collect the cards to export from the appropriate boards, applying the same
-  // filter/sort the user has active, and dropping any card that has no image.
-  // Shared by the PDF download and the browser-print paths.
-  const collectCardsWithImages = (): Card[] => {
+  // filter/sort the user has active, and turn them into printed slots: each
+  // card's front, followed directly by its back face when it has one (a DFC's
+  // printed back or a custom back image) and back faces are included. Cards with
+  // no image are dropped. Shared by the PDF download and the browser-print paths.
+  const collectPrintImages = (): PrintImage[] => {
     let boardKeys: string[];
     if (exportAllBoards) {
       boardKeys = Object.keys(cube.cards).filter((k) => k !== 'id');
@@ -108,10 +124,22 @@ const PrintAndPlayExportModal: React.FC<PrintAndPlayExportModalProps> = ({
     const [primary, secondary, tertiary, quaternary] = EXPORT_SORTS;
     const sortedCards = sortForDownload(cards, primary, secondary, tertiary, quaternary, true, cube);
 
-    return sortedCards.filter((card) => {
-      const imageUrl = cardImageUrl(card);
-      return imageUrl && imageUrl.length > 0;
-    });
+    const images: PrintImage[] = [];
+    for (const card of sortedCards) {
+      const frontUrl = cardImageUrl(card);
+      if (!frontUrl) continue;
+
+      const name = card.details?.name ?? 'Unknown card';
+      images.push({ name, url: frontUrl });
+
+      if (includeBackFaces) {
+        const backUrl = cardImageBackUrl(card);
+        if (backUrl && backUrl !== frontUrl) {
+          images.push({ name: `${name} (back)`, url: backUrl });
+        }
+      }
+    }
+    return images;
   };
 
   // Render the cards into a self-contained print window and open the browser's
@@ -120,9 +148,10 @@ const PrintAndPlayExportModal: React.FC<PrintAndPlayExportModalProps> = ({
   // with the cross-origin hosted card images. Layout matches the PDF: 3x3 grid
   // of 2.5"x3.5" cards on US Letter (0.25" top/bottom, 0.5" left/right margins).
   const printInBrowser = () => {
-    const cardsWithImages = collectCardsWithImages();
+    dismissAlerts();
+    const printImages = collectPrintImages();
 
-    if (cardsWithImages.length === 0) {
+    if (printImages.length === 0) {
       addAlert('danger', 'No cards with images found to export.');
       return;
     }
@@ -146,11 +175,8 @@ const PrintAndPlayExportModal: React.FC<PrintAndPlayExportModalProps> = ({
       }
     };
 
-    const imagesHtml = cardsWithImages
-      .map((card) => {
-        const imageUrl = toAbsoluteUrl(cardImageUrl(card));
-        return `<img src="${escapeHtml(imageUrl)}" alt="${escapeHtml(card.details?.name ?? '')}" />`;
-      })
+    const imagesHtml = printImages
+      .map(({ name, url }) => `<img src="${escapeHtml(toAbsoluteUrl(url))}" alt="${escapeHtml(name)}" />`)
       .join('');
 
     const title = `${cube.name} - Print and Play`;
@@ -181,23 +207,24 @@ const PrintAndPlayExportModal: React.FC<PrintAndPlayExportModalProps> = ({
     );
     printWindow.document.close();
 
-    setOpen(false);
+    onClose();
   };
 
   const generatePrintAndPlayPDF = async () => {
+    dismissAlerts();
     setIsGenerating(true);
     setProgress({ current: 0, total: 0 });
 
     try {
-      const cardsWithImages = collectCardsWithImages();
+      const printImages = collectPrintImages();
 
-      if (cardsWithImages.length === 0) {
+      if (printImages.length === 0) {
         addAlert('danger', 'No cards with images found to export.');
         setIsGenerating(false);
         return;
       }
 
-      setProgress({ current: 0, total: cardsWithImages.length });
+      setProgress({ current: 0, total: printImages.length });
 
       // PDF settings for portrait US Letter: 8.5" x 11"
       // Target: 3 rows × 3 columns, adjacent cards (no spacing), 2.5" × 3.5" printed size
@@ -222,20 +249,25 @@ const PrintAndPlayExportModal: React.FC<PrintAndPlayExportModalProps> = ({
       const marginTop = (11 - totalGridHeight) / 2;
 
       let cardIndex = 0;
+      // Cards whose image could not be fetched. The image proxy only serves
+      // allowlisted hosts (Scryfall and CubeCobra's own image hosts), so custom
+      // images linked from anywhere else always end up here.
+      const skippedCards: string[] = [];
 
-      for (let i = 0; i < cardsWithImages.length; i++) {
-        const card = cardsWithImages[i];
-        const imageUrl = cardImageUrl(card);
-
-        if (!imageUrl) continue;
+      for (const [i, { name, url }] of printImages.entries()) {
+        setProgress({ current: i + 1, total: printImages.length });
 
         try {
           // Load image and convert to data URL to avoid CORS issues
-          const imageDataUrl = await getImageDataUrl(imageUrl);
-          setProgress({ current: i + 1, total: cardsWithImages.length });
+          const imageDataUrl = await getImageDataUrl(url);
 
-          // Calculate position
+          // Start a new page only once a card actually lands on it, so skipped
+          // cards at the end can't leave a trailing blank page.
           const positionInPage = cardIndex % cardsPerPage;
+          if (positionInPage === 0 && cardIndex > 0) {
+            pdf.addPage();
+          }
+
           const row = Math.floor(positionInPage / cardsPerRow);
           const col = positionInPage % cardsPerRow;
 
@@ -246,24 +278,42 @@ const PrintAndPlayExportModal: React.FC<PrintAndPlayExportModalProps> = ({
           pdf.addImage(imageDataUrl, 'JPEG', x, y, cardWidth, cardHeight);
 
           cardIndex += 1;
-
-          // Add new page if needed
-          if (cardIndex % cardsPerPage === 0 && i < cardsWithImages.length - 1) {
-            pdf.addPage();
-          }
         } catch (error) {
-          console.error(`Failed to load image for card: ${card.details?.name}`, error);
-          // Continue with next card
+          console.error(`Failed to load image for card: ${name}`, error);
+          skippedCards.push(name);
         }
+      }
+
+      if (cardIndex === 0) {
+        addAlert(
+          'danger',
+          'None of the card images could be loaded, so no PDF was created. Use Print via Browser instead, which can include custom images hosted on other sites.',
+        );
+        setIsGenerating(false);
+        return;
       }
 
       // Save PDF
       const fileName = `${cube.name.replace(/[^a-z0-9]/gi, '_')}_print_and_play.pdf`;
       pdf.save(fileName);
 
-      addAlert('success', 'PDF generated successfully!');
       setIsGenerating(false);
-      setOpen(false);
+
+      if (skippedCards.length > 0) {
+        // Keep the modal open so the user sees which cards are missing before printing.
+        const single = skippedCards.length === 1;
+        const shownNames = skippedCards.slice(0, 5).join(', ');
+        const moreCount = skippedCards.length - 5;
+        const nameList = moreCount > 0 ? `${shownNames}, and ${moreCount} more` : shownNames;
+        addAlert(
+          'warning',
+          `PDF downloaded, but ${skippedCards.length} card${single ? ' was' : 's were'} left out because ` +
+            `${single ? 'its image' : 'their images'} couldn't be loaded: ${nameList}. Download PDF can't include ` +
+            `custom images hosted on other sites; use Print via Browser to print those cards.`,
+        );
+      } else {
+        onClose();
+      }
     } catch (error) {
       console.error('Error generating PDF:', error);
       addAlert('danger', 'Failed to generate PDF. Please try again.');
@@ -272,8 +322,8 @@ const PrintAndPlayExportModal: React.FC<PrintAndPlayExportModalProps> = ({
   };
 
   return (
-    <Modal isOpen={isOpen} setOpen={setOpen} md>
-      <ModalHeader setOpen={setOpen}>
+    <Modal isOpen={isOpen} setOpen={onClose} md>
+      <ModalHeader setOpen={onClose}>
         <Text semibold lg>
           Export Print and Play PDF
         </Text>
@@ -282,15 +332,31 @@ const PrintAndPlayExportModal: React.FC<PrintAndPlayExportModalProps> = ({
         <Flexbox direction="col" gap="3">
           {!isGenerating ? (
             <>
+              <Alerts alerts={alerts} />
               <Text md>
                 Arrange your cube cards for printing — 9 cards per page (3 rows × 3 columns) with no spacing between
                 them for easy cutting, sized at 2.5" × 3.5" (standard poker card size) on portrait US Letter (8.5" ×
                 11") paper.
               </Text>
+              <Checkbox
+                label="Include back faces of double-faced cards"
+                checked={includeBackFaces}
+                setChecked={setIncludeBackFaces}
+                wrap
+              />
+              <Text sm className="text-text-secondary">
+                Each back face prints right after its front, so you can cut the pair out and sleeve them back to back.
+                This includes custom back images.
+              </Text>
               <Text sm className="text-text-secondary">
                 <strong>Print via Browser</strong> opens a print-ready page and your browser's print dialog (choose
                 "Save as PDF" there if you want a file). For best results set Margins to "Default" or "None".{' '}
                 <strong>Download PDF</strong> builds the PDF directly, which may take a few minutes for large cubes.
+              </Text>
+              <Text sm className="text-text-secondary">
+                <strong>Custom images:</strong> for security, Download PDF can only include images from Scryfall or
+                uploaded to CubeCobra. Cards whose custom image is linked from another site are left out of the PDF. Use{' '}
+                <strong>Print via Browser</strong> to include them.
               </Text>
             </>
           ) : (
@@ -313,8 +379,8 @@ const PrintAndPlayExportModal: React.FC<PrintAndPlayExportModalProps> = ({
       </ModalBody>
       <ModalFooter>
         <Flexbox direction="row" gap="2" justify="end">
-          <Button color="secondary" onClick={() => setOpen(false)} disabled={isGenerating}>
-            Cancel
+          <Button color="secondary" onClick={onClose} disabled={isGenerating}>
+            {alerts.length > 0 ? 'Close' : 'Cancel'}
           </Button>
           <Button color="secondary" onClick={generatePrintAndPlayPDF} disabled={isGenerating}>
             {isGenerating ? 'Generating...' : 'Download PDF'}

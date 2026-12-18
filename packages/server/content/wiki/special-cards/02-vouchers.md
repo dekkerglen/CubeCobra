@@ -156,4 +156,6 @@ finish, and custom image don't survive an export and re-import; set them again a
 Every other [export format](/wiki/cube-page/header-and-tools#export) lists the voucher itself, not
 its contents. **Card Names (.txt)**, **Card Versions (.txt)**, **Forge (.dck)**, and
 **XMage (.dck)** write the voucher's name; **MTGO (.txt)** and **Arena (.txt)** write the generic
-name "Voucher". **Print and Play (.pdf)** prints the voucher's own image.
+name "Voucher". **Print and Play (.pdf)** prints the voucher's own image; if that image is linked
+from another site rather than uploaded to CubeCobra, use **Print via Browser**, since **Download
+PDF** leaves it out.
