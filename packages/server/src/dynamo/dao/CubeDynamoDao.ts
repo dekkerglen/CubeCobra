@@ -358,6 +358,15 @@ export class CubeDynamoDao extends BaseDynamoDao<Cube, UnhydratedCube> {
   }
 
   /**
+   * likeCount belongs to {@link incrementLikeCount}: an atomic ADD that leaves DynamoVersion
+   * alone, so optimistic locking cannot see it. A save must carry the stored count forward,
+   * or it writes back the count it read earlier and undoes every like or unlike since.
+   */
+  protected refreshFromStored(stored: UnhydratedCube, item: Cube): void {
+    item.likeCount = stored.likeCount;
+  }
+
+  /**
    * Hydrates a single UnhydratedCube to Cube.
    * Handles backwards compatibility for legacy basics by migrating them to the basics board.
    */
@@ -1007,13 +1016,16 @@ export class CubeDynamoDao extends BaseDynamoDao<Cube, UnhydratedCube> {
 
     // Read the current optimistic-lock version so the transaction fails if a
     // concurrent writer commits between now and the transaction.
-    const currentDynamoVersion = await this.getDynamoVersion({
+    const stored = await this.getRaw({
       PK: this.partitionKey(cube),
       SK: this.itemType(),
     });
-    if (currentDynamoVersion === undefined) {
+    if (!stored) {
       throw new Error(`Cube not found in DynamoDB: ${id}`);
     }
+    const currentDynamoVersion = stored.DynamoVersion;
+    // The version condition can't catch a like landing after getById, so take the count from this read.
+    this.refreshFromStored(stored.item, cube);
 
     // Apply the version bump / counts to the in-memory cube.
     cube.cardCount = newCards.mainboard.length;
@@ -1155,6 +1167,9 @@ export class CubeDynamoDao extends BaseDynamoDao<Cube, UnhydratedCube> {
       // Cube not found - this is an error
       throw new Error('Cube not found');
     }
+
+    // Take the stored like count before building hash rows from item (see refreshFromStored).
+    item.likeCount = oldCube.likeCount;
 
     const dateChanged = !options?.skipTimestampUpdate && oldCube.dateLastUpdated !== item.dateLastUpdated;
     await this.refreshMetadataHashRows(oldCube, item, dateChanged);

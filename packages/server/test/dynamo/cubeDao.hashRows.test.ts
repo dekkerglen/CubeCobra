@@ -64,16 +64,26 @@ describe('CubeDynamoDao search hash rows', () => {
       .map((request: any) => request.PutRequest.Item);
 
   it('rewrites existing hash rows with the updated sort values', async () => {
-    await dao.update({ ...storedCube, likeCount: 9, cardCount: 450 });
+    await dao.update({ ...storedCube, cardCount: 450 });
 
     const rows = writtenHashRows();
     expect(rows.length).toBeGreaterThan(0);
     for (const row of rows) {
-      expect(row.GSI1SK).toBe(`FOLLOWERS#${String(9).padStart(10, '0')}`);
       expect(row.GSI3SK).toBe(`CARDS#${String(450).padStart(10, '0')}`);
       expect(row.GSI4SK).not.toBe(`DATE#${String(1_000).padStart(15, '0')}`);
-      expect(row.cubeFollowers).toBe(9);
       expect(row.cubeCardCount).toBe(450);
+    }
+  });
+
+  it('builds hash rows from the stored like count, not the saved copy', async () => {
+    // Likes move by atomic counter updates; a copy read before them must not roll search back.
+    await dao.update({ ...storedCube, likeCount: 2, cardCount: 450 });
+
+    const rows = writtenHashRows();
+    expect(rows.length).toBeGreaterThan(0);
+    for (const row of rows) {
+      expect(row.GSI1SK).toBe(`FOLLOWERS#${String(4).padStart(10, '0')}`);
+      expect(row.cubeFollowers).toBe(4);
     }
   });
 
@@ -89,7 +99,7 @@ describe('CubeDynamoDao search hash rows', () => {
   });
 
   it('does not re-read the cube to build hash rows', async () => {
-    await dao.update({ ...storedCube, likeCount: 9 });
+    await dao.update({ ...storedCube, cardCount: 450 });
 
     const commands = send.mock.calls.map(([command]) => command);
     const firstBatchWrite = commands.findIndex((command: any) => command instanceof BatchWriteCommand);

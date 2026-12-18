@@ -211,12 +211,19 @@ export class UserDynamoDao extends BaseDynamoDao<UserWithBaseFields, StoredUserW
   /**
    * sessionVersion only ever goes up. A writer holding an older copy of the user must not roll
    * it back, or sessions that a password or email change just signed out would come back.
+   *
+   * The follow counters belong to {@link incrementCounter}, an atomic ADD that leaves
+   * DynamoVersion alone: a save carries the stored counts forward rather than undo every
+   * follow since its copy was read.
    */
   protected refreshFromStored(stored: StoredUserWithSensitiveInfo, item: UserWithBaseFields): void {
     const storedVersion = stored.sessionVersion ?? 0;
     if ((item.sessionVersion ?? 0) < storedVersion) {
       item.sessionVersion = storedVersion;
     }
+    item.followerCount = stored.followerCount;
+    item.followingCount = stored.followingCount;
+    item.likedCubesCount = stored.likedCubesCount;
   }
 
   /**

@@ -156,6 +156,18 @@ describe('UserDynamoDao sensitive data', () => {
 
     expect(putItem().input.Item.item.sessionVersion).toBe(5);
   });
+
+  it('keeps follow counts that moved after the saved copy was read', async () => {
+    const stored = storedUser({ followerCount: 12, followingCount: 7, likedCubesCount: 30 });
+    send.mockImplementation(async (command: any) => (command instanceof GetCommand ? getResponse(stored) : {}));
+
+    // Read before two follows, an unfollow and a cube like landed as atomic counter updates.
+    await dao.update({ ...stored, followerCount: 10, followingCount: 8, likedCubesCount: 29, about: 'hi' } as any);
+
+    expect(putItem().input.Item.item).toEqual(
+      expect.objectContaining({ about: 'hi', followerCount: 12, followingCount: 7, likedCubesCount: 30 }),
+    );
+  });
 });
 
 describe('UserDynamoDao dashboard dailies', () => {
