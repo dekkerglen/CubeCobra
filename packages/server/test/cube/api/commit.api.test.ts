@@ -120,6 +120,38 @@ describe('POST /cube/api/commit', () => {
     expect(a.imgBackUrl).toBe('');
   });
 
+  describe('card limit', () => {
+    const fill = (count: number) => Array.from({ length: count }, () => createCardWithoutDetails({ cardID: 'x' }));
+
+    beforeEach(() => {
+      // 9,992 cards across all boards, as a cube near the limit might have.
+      cards.mainboard = fill(9384);
+      cards.maybeboard = fill(603);
+      cards.basics = fill(5);
+    });
+
+    it('refuses changes that take the cube over the limit across all boards, saying why', async () => {
+      const adds = Array.from({ length: 145 }, () => ({ cardID: 'd' }));
+
+      const res = await commit({ mainboard: { adds } });
+
+      expect(res.status).toBe(400);
+      expect(res.body.message).toContain('10,000');
+      expect(res.body.message).toContain('maybeboard');
+      expect(res.body.message).toContain('10,137');
+      expect(cubeDao.commitCards).not.toHaveBeenCalled();
+    });
+
+    it('allows changes that land exactly on the limit', async () => {
+      const adds = Array.from({ length: 10 }, () => ({ cardID: 'd' }));
+
+      const res = await commit({ maybeboard: { adds }, basics: { removes: [{ index: 0 }, { index: 1 }] } });
+
+      expect(res.status).toBe(200);
+      expect(cubeDao.commitCards).toHaveBeenCalled();
+    });
+  });
+
   it('does not leak internal error details', async () => {
     (cubeDao.commitCards as jest.Mock).mockRejectedValue(new Error('arn:aws:secret-table'));
 

@@ -4,6 +4,7 @@ import {
   CUBE_VISIBILITY,
   DEFAULT_BOARDS,
   isReservedBoardKey,
+  MAX_CUBE_CARDS,
   sanitizeCardImageUrls,
 } from '@utils/datatypes/Cube';
 import { Pack } from '@utils/datatypes/Draft';
@@ -226,6 +227,19 @@ export const commitHandler = async (req: Request, res: Response) => {
           });
         }
       }
+    }
+
+    // The DAO refuses to save a cube over the card limit, but only by throwing, which would
+    // reach the user as a generic failure. Check here so they learn why and what to do.
+    const totalCards = Object.values(cards).reduce(
+      (sum: number, list: unknown) => sum + (Array.isArray(list) ? list.length : 0),
+      0,
+    );
+    if (totalCards > MAX_CUBE_CARDS) {
+      return res.status(400).send({
+        success: 'false',
+        message: `A cube can hold at most ${MAX_CUBE_CARDS.toLocaleString('en-US')} cards across all of its boards, maybeboard included. With these changes this cube would have ${totalCards.toLocaleString('en-US')}. Remove some cards and try again.`,
+      });
     }
 
     // Commit the card changes and their changelog atomically. This is the core

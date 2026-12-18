@@ -205,6 +205,10 @@ export function sanitizeCardImageUrls(card: Pick<Card, 'imgUrl' | 'imgBackUrl'> 
 // Maximum number of views allowed per cube
 export const MAX_VIEWS = 20;
 
+// Most cards a cube can hold, counted across all of its boards (maybeboard included). Matches
+// CARD_LIMIT in CubeDynamoDao, which refuses to persist anything larger.
+export const MAX_CUBE_CARDS = 10000;
+
 // Default sort options (same as CUBE_DEFAULT_SORTS in Sort.ts, duplicated to avoid circular import)
 export const VIEW_DEFAULT_SORTS = ['Color Category', 'Types-Multicolor', 'Mana Value', 'Alphabetical'] as const;
 
