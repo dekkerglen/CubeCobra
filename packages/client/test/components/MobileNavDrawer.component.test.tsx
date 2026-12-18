@@ -13,6 +13,7 @@ import { UserRoles } from '@utils/datatypes/User';
 
 import MobileNavDrawer from 'components/nav/MobileNavDrawer';
 import UserContext, { UserContextValue } from 'contexts/UserContext';
+import { AD_ANCHOR_CLEARANCE } from 'utils/adAnchorSpace';
 
 const baseUser: UserContextValue = {
   id: 'u1',
@@ -331,11 +332,12 @@ describe('MobileNavDrawer', () => {
 
   it('reserves ad space for a user who sees ads, and none for a patron', () => {
     const { unmount } = renderDrawer({ user: { ...baseUser, roles: [] }, side: 'left' });
-    expect(panel()).toHaveStyle({ paddingBottom: '50px' });
+    // The anchor is taller than its 320x50 ad, so the panel pads by its measured height.
+    expect(panel().style.paddingBottom).toBe(AD_ANCHOR_CLEARANCE);
     unmount();
 
     renderDrawer({ user: { ...baseUser, roles: [UserRoles.PATRON] }, side: 'left' });
-    expect(panel()).not.toHaveStyle({ paddingBottom: '50px' });
+    expect(panel().style.paddingBottom).toBe('');
   });
 
   describe('the cubes side', () => {

@@ -33,6 +33,7 @@ import { getCubeId } from '@utils/Util';
 import classNames from 'classnames';
 
 import UserContext from '../../contexts/UserContext';
+import { AD_ANCHOR_CLEARANCE } from '../../utils/adAnchorSpace';
 import PostButton from '../base/PostButton';
 import withQuickCreateCube from '../QuickCreateCubeButton';
 
@@ -408,10 +409,10 @@ const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, setOpen, side
                 'fixed inset-y-0 flex w-[82%] max-w-xs flex-col overflow-hidden border-border bg-bg-accent',
                 side === 'left' ? 'left-0 border-r' : 'right-0 border-l',
               )}
-              // The NitroPay anchor is a fixed-bottom 320x50 third-party iframe that paints above
-              // the document's stacking contexts, so the panel pads for it the way CubeBottomNav
-              // does rather than trying to out-layer it.
-              style={{ paddingBottom: shouldShowAds ? '50px' : undefined }}
+              // The NitroPay anchor is a fixed-bottom third-party iframe that paints above the
+              // document's stacking contexts, so the panel pads for it the way CubeBottomNav does
+              // rather than trying to out-layer it.
+              style={{ paddingBottom: shouldShowAds ? AD_ANCHOR_CLEARANCE : undefined }}
             >
               {/* A side with no content renders nothing at all, close control included: an empty
                   panel is a louder bug than one carrying a working dismiss button, and the cubes
