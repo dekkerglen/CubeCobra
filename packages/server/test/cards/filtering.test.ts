@@ -295,6 +295,22 @@ describe('Oracle tag and art tag filter syntax', () => {
       cardID: 'AT01',
       details: createCardDetails({ name_lower: 'shivan dragon', art_tags: ['dragon', 'landscape'] }),
     }),
+    createCard({
+      cardID: 'OT03',
+      details: createCardDetails({
+        name_lower: 'rest in peace',
+        oracle_tags: ['hate-graveyard'],
+        oracle_tag_aliases: ['graveyard-hate'],
+      }),
+    }),
+    createCard({
+      cardID: 'AT02',
+      details: createCardDetails({
+        name_lower: 'orb of dreams',
+        art_tags: ['orb'],
+        art_tag_aliases: ['sphere', 'ball'],
+      }),
+    }),
   ];
 
   const assertFilteredScryfall = (filterText: string, expectedCardIds: string[]) => {
@@ -331,6 +347,27 @@ describe('Oracle tag and art tag filter syntax', () => {
 
   it('Oracle tag count still works', async () => {
     assertFilteredScryfall('oracletags>1', ['OT01']);
+  });
+
+  it("Oracle tag searches match Tagger's aliases, as on Scryfall", async () => {
+    // `graveyard-hate` is an alias of the `hate-graveyard` tag.
+    assertFilteredScryfall('otag:graveyard-hate', ['OT03']);
+    assertFilteredScryfall('otag=graveyardhate', ['OT03']);
+    assertFilteredScryfall('otag="graveyard-hate"', ['OT03']);
+    assertFilteredScryfall('function:graveyard-hate', ['OT03']);
+    assertFilteredScryfall('otag:hate-graveyard', ['OT03']);
+    assertFilteredScryfall('-otag:graveyard-hate', ['OT01', 'OT02', 'AT01', 'AT02']);
+  });
+
+  it('Aliases do not count as extra tags', async () => {
+    assertFilteredScryfall('oracletags=1', ['OT02', 'OT03']);
+    assertFilteredScryfall('arttags=1', ['AT02']);
+  });
+
+  it("Art tag searches match Tagger's aliases", async () => {
+    assertFilteredScryfall('atag:sphere', ['AT02']);
+    assertFilteredScryfall('arttag=ball', ['AT02']);
+    assertFilteredScryfall('atag:orb', ['AT02']);
   });
 
   it('Art tag `:` is partial, `=` is exact', async () => {

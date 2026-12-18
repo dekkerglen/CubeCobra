@@ -862,6 +862,19 @@ export const cardOracleTags = (card: Card): string[] => card.details?.oracle_tag
 
 export const cardArtTags = (card: Card): string[] => card.details?.art_tags ?? [];
 
+// What otag/atag element searches match against: the tags plus their aliases, so
+// `otag:graveyard-hate` finds cards tagged `hate-graveyard`, as on Scryfall. Tag counts
+// (`oracletags>2`) use the plain accessors above.
+export const cardOracleTagsWithAliases = (card: Card): string[] => [
+  ...cardOracleTags(card),
+  ...(card.details?.oracle_tag_aliases ?? []),
+];
+
+export const cardArtTagsWithAliases = (card: Card): string[] => [
+  ...cardArtTags(card),
+  ...(card.details?.art_tag_aliases ?? []),
+];
+
 export const cardIsReserved = (card: Card): boolean => card.details?.reserved ?? false;
 
 export const cardDevotion = (card: Card, color: string): number => {
@@ -1523,6 +1536,8 @@ export default {
   cardKeywords,
   cardOracleTags,
   cardArtTags,
+  cardOracleTagsWithAliases,
+  cardArtTagsWithAliases,
   cardFirstPrintYear,
   cardLayout,
   cardFaceOrientations,

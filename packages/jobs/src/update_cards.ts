@@ -14,6 +14,7 @@ import { CardDetails, ColorCategory, DefaultElo, Game, Legality } from '@utils/d
 import { CardMetadata } from '@utils/datatypes/CardCatalog';
 import { ManaSymbol } from '@utils/datatypes/Mana';
 import { SetInfo } from '@utils/datatypes/SetInfo';
+import { tagLabelToSlug } from '@utils/scryfallTags';
 import es from 'event-stream';
 import fs, { createWriteStream } from 'fs';
 // @ts-ignore - JSONStream doesn't have proper types
@@ -79,8 +80,11 @@ const setTypeByCode: Record<string, string> = {};
 
 // Scryfall Tagger tags (slugs), populated during downloadTags() and applied in convertCard.
 // Oracle tags are shared across all printings of an oracle_id; art tags are per-illustration.
+// The alias maps hold the slug forms of those tags' Tagger aliases, for otag/atag searches.
 const oracleTagsByOracleId: Record<string, string[]> = {};
 const artTagsByIllustrationId: Record<string, string[]> = {};
+const oracleTagAliasesByOracleId: Record<string, string[]> = {};
+const artTagAliasesByIllustrationId: Record<string, string[]> = {};
 
 // EDHREC rank + salt score keyed by oracle_id, populated during downloadEdhrecRanks()
 // and applied to every printing in convertCard. Shared across all printings of a card.
@@ -291,6 +295,8 @@ interface ScryfallTag {
   // Tags form a hierarchy: parent_ids point at broader tags (e.g. `splits-on-death`'s
   // parent is `leaves-body-behind`). A tag can have multiple parents.
   parent_ids?: string[];
+  // Other names for the tag, in label form ("graveyard hate" for `hate-graveyard`).
+  aliases?: string[];
   // Each tagging references one oracle_id (oracle tags) or illustration_id (art tags).
   taggings?: Array<{ oracle_id?: string; illustration_id?: string; weight?: string }>;
 }
@@ -311,9 +317,24 @@ async function fetchTagFile(url: string, fileName: string): Promise<ScryfallTag[
 // also find cards tagged with any descendant. Folding ancestors in here lets the flat
 // otag/atag filters honor the hierarchy without shipping it to the query layer. The
 // visited set makes traversal safe against any malformed cycles in the parent graph.
-function tagWithAncestorSlugs(tag: ScryfallTag, byId: Map<string, ScryfallTag>): string[] {
+//
+// Aliases are gathered the same way, as slugs: Scryfall's search accepts an alias wherever
+// it accepts the tag (`otag:graveyard-hate` finds `hate-graveyard`), so a card inherits the
+// aliases of its tags and of their ancestors. An alias that is also one of the slugs is left out.
+function tagWithAncestorSlugs(
+  tag: ScryfallTag,
+  byId: Map<string, ScryfallTag>,
+): { slugs: string[]; aliases: string[] } {
   const slugs = new Set<string>();
-  if (tag.slug) slugs.add(tag.slug);
+  const aliases = new Set<string>();
+  const addTag = (t: ScryfallTag) => {
+    if (t.slug) slugs.add(t.slug);
+    for (const alias of t.aliases || []) {
+      const aliasSlug = tagLabelToSlug(alias);
+      if (aliasSlug) aliases.add(aliasSlug);
+    }
+  };
+  addTag(tag);
   const visited = new Set<string>();
   const stack = [...(tag.parent_ids || [])];
   while (stack.length > 0) {
@@ -322,10 +343,11 @@ function tagWithAncestorSlugs(tag: ScryfallTag, byId: Map<string, ScryfallTag>):
     visited.add(id);
     const parent = byId.get(id);
     if (!parent) continue;
-    if (parent.slug) slugs.add(parent.slug);
+    addTag(parent);
     for (const parentId of parent.parent_ids || []) stack.push(parentId);
   }
-  return Array.from(slugs);
+  for (const slug of slugs) aliases.delete(slug);
+  return { slugs: Array.from(slugs), aliases: Array.from(aliases) };
 }
 
 // Downloads Scryfall's public Tagger bulk data (oracle tags + art tags) and builds the
@@ -354,12 +376,16 @@ async function downloadTags(): Promise<void> {
   for (const tag of oracleTags) if (tag.id) oracleTagsById.set(tag.id, tag);
   for (const tag of oracleTags) {
     if (!tag.slug || !Array.isArray(tag.taggings)) continue;
-    const slugs = tagWithAncestorSlugs(tag, oracleTagsById);
+    const { slugs, aliases } = tagWithAncestorSlugs(tag, oracleTagsById);
     for (const tagging of tag.taggings) {
       const oracleId = tagging.oracle_id;
       if (!oracleId) continue;
       if (!oracleTagsByOracleId[oracleId]) oracleTagsByOracleId[oracleId] = [];
       oracleTagsByOracleId[oracleId].push(...slugs);
+      if (aliases.length > 0) {
+        if (!oracleTagAliasesByOracleId[oracleId]) oracleTagAliasesByOracleId[oracleId] = [];
+        oracleTagAliasesByOracleId[oracleId].push(...aliases);
+      }
     }
   }
 
@@ -367,12 +393,16 @@ async function downloadTags(): Promise<void> {
   for (const tag of artTags) if (tag.id) artTagsById.set(tag.id, tag);
   for (const tag of artTags) {
     if (!tag.slug || !Array.isArray(tag.taggings)) continue;
-    const slugs = tagWithAncestorSlugs(tag, artTagsById);
+    const { slugs, aliases } = tagWithAncestorSlugs(tag, artTagsById);
     for (const tagging of tag.taggings) {
       const illustrationId = tagging.illustration_id;
       if (!illustrationId) continue;
       if (!artTagsByIllustrationId[illustrationId]) artTagsByIllustrationId[illustrationId] = [];
       artTagsByIllustrationId[illustrationId].push(...slugs);
+      if (aliases.length > 0) {
+        if (!artTagAliasesByIllustrationId[illustrationId]) artTagAliasesByIllustrationId[illustrationId] = [];
+        artTagAliasesByIllustrationId[illustrationId].push(...aliases);
+      }
     }
   }
 
@@ -892,15 +922,24 @@ function convertCard(
     if (face?.illustration_id) illustrationIds.add(face.illustration_id);
   }
   const oracleTags = new Set<string>();
+  const oracleTagAliases = new Set<string>();
   for (const oracleId of oracleIds) {
     for (const slug of oracleTagsByOracleId[oracleId] || []) oracleTags.add(slug);
+    for (const alias of oracleTagAliasesByOracleId[oracleId] || []) oracleTagAliases.add(alias);
   }
   const artTags = new Set<string>();
+  const artTagAliases = new Set<string>();
   for (const illustrationId of illustrationIds) {
     for (const slug of artTagsByIllustrationId[illustrationId] || []) artTags.add(slug);
+    for (const alias of artTagAliasesByIllustrationId[illustrationId] || []) artTagAliases.add(alias);
   }
+  // A face's alias may be the other face's real tag; that one is already searchable.
+  for (const slug of oracleTags) oracleTagAliases.delete(slug);
+  for (const slug of artTags) artTagAliases.delete(slug);
   if (oracleTags.size > 0) newcard.oracle_tags = Array.from(oracleTags);
   if (artTags.size > 0) newcard.art_tags = Array.from(artTags);
+  if (oracleTagAliases.size > 0) newcard.oracle_tag_aliases = Array.from(oracleTagAliases);
+  if (artTagAliases.size > 0) newcard.art_tag_aliases = Array.from(artTagAliases);
 
   // Attach EDHREC rank + salt (populated by downloadEdhrecRanks), shared by all printings
   // of an oracle_id. Left unset for cards EDHREC doesn't track; the cardEdhrecRank/

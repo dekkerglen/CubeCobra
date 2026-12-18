@@ -145,7 +145,8 @@ These terms are ignored (and reported) until the data exists. Each would need a 
   Scryfall hides by default.
 - `is:partner` 228 / 222: the extra six are Stranger Things Secret Lair cards.
 - Oracle and art tag matching: ours treats `otag:removal` as a substring match. Scryfall's exact
-  semantics weren't verified because the snapshot has no tag data.
+  semantics weren't verified because the snapshot has no tag data. Tagger aliases
+  (`otag:graveyard-hate` for `hate-graveyard`) match on both sites.
 - `unique:art` (`@@`) and `display:` aren't supported, and `order:` only supports name, cmc, usd,
   edhrec and released.
 - Regular expressions run on RE2, so lookarounds, backreferences and `\smr` don't work.

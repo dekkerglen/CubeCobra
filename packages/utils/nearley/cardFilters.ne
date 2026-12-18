@@ -86,6 +86,8 @@ import {
   cardKeywords,
   cardOracleTags,
   cardArtTags,
+  cardOracleTagsWithAliases,
+  cardArtTagsWithAliases,
   cardBoard,
   cardWordCount,
   cardQuantity,
@@ -311,9 +313,11 @@ ignoredCondition -> "⦃⦄" {% () => neutralTerm('') %}
 
 keywordCondition -> ("kw"i | "keyword"i | "keywords"i) stringSetElementOpValue {% ([, valuePred], _l, reject) => (valuePred.element !== undefined && !isKnownKeyword(valuePred.element) ? reject : genericCondition('keywords', cardKeywords, valuePred)) %}
 
-otagCondition -> ("otag"i | "oracletag"i | "oracletags"i | "function"i) tagSetElementOpValue {% ([, valuePred]) => genericCondition('otag', cardOracleTags, valuePred) %}
+# Tag names also match Tagger's aliases (otag:graveyard-hate finds hate-graveyard), as on Scryfall; a tag count
+# (oracletags>2) counts only the tags themselves. setElementOperation marks a name search with `element`.
+otagCondition -> ("otag"i | "oracletag"i | "oracletags"i | "function"i) tagSetElementOpValue {% ([, valuePred]) => genericCondition('otag', valuePred.element === undefined ? cardOracleTags : cardOracleTagsWithAliases, valuePred) %}
 
-atagCondition -> ("atag"i | "art"i | "arttag"i | "arttags"i | "illustrationtag"i) tagSetElementOpValue {% ([, valuePred]) => genericCondition('atag', cardArtTags, valuePred) %}
+atagCondition -> ("atag"i | "art"i | "arttag"i | "arttags"i | "illustrationtag"i) tagSetElementOpValue {% ([, valuePred]) => genericCondition('atag', valuePred.element === undefined ? cardArtTags : cardArtTagsWithAliases, valuePred) %}
 
 wordCountCondition -> ("words"i | "wc"i | "wordcount"i) integerOpValue {% ([, valuePred]) => genericCondition('wordCount', cardWordCount, valuePred) %}
 

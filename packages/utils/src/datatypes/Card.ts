@@ -76,6 +76,10 @@ export interface CardDetails {
   // oracle_tags are shared by all printings of an oracle_id; art_tags are per-illustration.
   oracle_tags?: string[];
   art_tags?: string[];
+  // Slug forms of Tagger's aliases for the tags above (e.g. `graveyard-hate` for
+  // `hate-graveyard`). Kept apart so only otag/atag searches see them, not tag lists or sorts.
+  oracle_tag_aliases?: string[];
+  art_tag_aliases?: string[];
   loyalty?: string;
   power?: string;
   toughness?: string;

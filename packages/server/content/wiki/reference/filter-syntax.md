@@ -204,6 +204,10 @@ Hyphens are ignored when matching, so you don't have to remember exactly where t
 slug — `otag:boardwipe`, `otag:board-wipe`, and `oracletag=boardwipe` all match the `board-wipe`
 tag.
 
+Tagger's aliases work too, as on Scryfall: `otag:graveyard-hate` finds cards tagged
+`hate-graveyard`, and `atag:sphere` finds artwork tagged `orb`. Aliases aren't counted by
+`oracletags>2` and don't show up in a card's tag list.
+
 | Query               | Matches                                                          |
 | ------------------- | --------------------------------------------------------------- |
 | `otag:removal`      | cards with an oracle tag containing "removal".                  |
