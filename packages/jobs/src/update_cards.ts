@@ -10,6 +10,7 @@ import { cardUpdateTaskDao } from '@server/dynamo/daos';
 import { s3 } from '@server/dynamo/s3client';
 import { binaryInsert } from '@server/serverutils/util';
 import * as cardutil from '@utils/cardutil';
+import { conjuredCardNames } from '@utils/conjuredCards';
 import { CardDetails, ColorCategory, DefaultElo, Game, Legality } from '@utils/datatypes/Card';
 import { CardMetadata } from '@utils/datatypes/CardCatalog';
 import { ManaSymbol } from '@utils/datatypes/Mana';
@@ -1349,6 +1350,37 @@ async function saveAllCards(
     card.gamesEverAvailable = oracleGames ? Array.from(oracleGames) : card.games || [];
   }
   console.info('Finished computing gamesEverAvailable.');
+
+  // Record the cards each card conjures by name, as oracle ids. This needs every card's name, so it runs
+  // once all cards are in. Prefers a non-token when a token shares the name.
+  console.info('Computing conjured cards...');
+  const isCardName = (name: string) => !!catalog.nameToId[cardutil.normalizeName(name)];
+  const oracleForName = (name: string): string | undefined => {
+    const printings = (catalog.nameToId[cardutil.normalizeName(name)] || [])
+      .map((id) => catalog.dict[id])
+      .filter((card): card is CardDetails => !!card?.oracle_id);
+    return (printings.find((card) => !card.isToken) ?? printings[0])?.oracle_id;
+  };
+  const conjuresByOracle = new Map<string, string[]>();
+  for (const card of Object.values(catalog.dict)) {
+    if (!card.oracle_text || !/conjure/i.test(card.oracle_text)) continue;
+    let conjures = conjuresByOracle.get(card.oracle_id);
+    if (!conjures) {
+      conjures = [
+        ...new Set(
+          conjuredCardNames(card.oracle_text, isCardName)
+            .map(oracleForName)
+            .filter((oracleId): oracleId is string => !!oracleId),
+        ),
+      ];
+      conjuresByOracle.set(card.oracle_id, conjures);
+    }
+    if (conjures.length > 0) {
+      card.conjures = conjures;
+    }
+  }
+  const conjuringCount = [...conjuresByOracle.values()].filter((conjures) => conjures.length > 0).length;
+  console.info(`Finished computing conjured cards: ${conjuringCount} cards conjure cards by name.`);
 
   // Flag the single default printing per oracle_id: the lowest-scoring (most
   // standard) reasonable printing, breaking ties toward the most recent release.

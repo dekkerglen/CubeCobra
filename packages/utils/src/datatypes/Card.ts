@@ -113,6 +113,8 @@ export interface CardDetails {
     ck_cheapest?: number;
   };
   tokens: string[];
+  // Oracle ids of the cards this card conjures by name (Alchemy). Unset for cards that conjure none.
+  conjures?: string[];
   set_name: string;
   set_type?: string;
   firstPrintYear?: number;
