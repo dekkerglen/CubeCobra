@@ -86,6 +86,9 @@ const CubeHero: React.FC<CubeHeroProps> = ({ cube, minified = false, activeLink 
   const [exportAllBoards, setExportAllBoards] = useState(false);
   const [purchaseBoards, setPurchaseBoards] = useState<string[]>(['mainboard']);
   const [followedState, setFollowedState] = useState(!!user && !!cube.likedByCurrentUser);
+  // The server count already includes the viewer's own like (if any), so the
+  // like toggle only needs to shift it by ±1 from here.
+  const [likeCount, setLikeCount] = useState(cube.likeCount ?? 0);
   const {
     pinned: pinnedState,
     setPinned: setPinnedState,
@@ -193,6 +196,7 @@ const CubeHero: React.FC<CubeHeroProps> = ({ cube, minified = false, activeLink 
 
     if (followedState) {
       setFollowedState(false);
+      setLikeCount((count) => Math.max(0, count - 1));
       csrfFetch(`/cube/unfollow/${cube.id}`, {
         method: 'POST',
         headers: {},
@@ -200,10 +204,12 @@ const CubeHero: React.FC<CubeHeroProps> = ({ cube, minified = false, activeLink 
         if (!response.ok) {
           console.error(response);
           setFollowedState(true);
+          setLikeCount((count) => count + 1);
         }
       });
     } else {
       setFollowedState(true);
+      setLikeCount((count) => count + 1);
       csrfFetch(`/cube/follow/${cube.id}`, {
         method: 'POST',
         headers: {},
@@ -211,6 +217,7 @@ const CubeHero: React.FC<CubeHeroProps> = ({ cube, minified = false, activeLink 
         if (!response.ok) {
           console.error(response);
           setFollowedState(false);
+          setLikeCount((count) => Math.max(0, count - 1));
         }
       });
     }
@@ -961,7 +968,7 @@ const CubeHero: React.FC<CubeHeroProps> = ({ cube, minified = false, activeLink 
                         href={`/cube/followers/${cube.id}`}
                         className="text-hero-text/80 hover:text-hero-text hover:underline"
                       >
-                        {cube.likeCount ?? 0} {cube.likeCount === 1 ? 'like' : 'likes'}
+                        {likeCount} {likeCount === 1 ? 'like' : 'likes'}
                       </a>
                     </Text>
                   </div>
