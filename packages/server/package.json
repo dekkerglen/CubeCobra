@@ -61,7 +61,7 @@
     "nearley": "^2.20.1",
     "node-schedule": "^2.1.2",
     "nodemailer": "^10.3.1",
-    "papaparse": "^5.7.0",
+    "papaparse": "^5.7.2",
     "passport": "^0.7.0",
     "passport-local": "^1.0.0",
     "pug": "^3.0.4",

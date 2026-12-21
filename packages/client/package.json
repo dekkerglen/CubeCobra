@@ -33,7 +33,7 @@
     "micromark-util-chunked": "^2.0.1",
     "micromark-util-symbol": "^2.0.1",
     "onnxruntime-web": "^1.31.1",
-    "papaparse": "^5.7.0",
+    "papaparse": "^5.7.2",
     "react": "^19.3.1",
     "react-audio-player": "^0.17.0",
     "react-chartjs-2": "^5.3.1",
