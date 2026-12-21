@@ -401,6 +401,15 @@ describe.each(formatFilters)('Format filter (%s)', (filterName) => {
     assertLegalityFilter(makeFilter(`${filterName}!="Commander"`));
   });
 
+  // Format names are a closed set, so `:` must not substring-match: Premodern contains "modern".
+  it(`${filterName} matches the format exactly`, async () => {
+    const status = filterName.startsWith('ban') ? 'banned' : filterName === 'restricted' ? 'restricted' : 'legal';
+    const card = createCard({ details: createCardDetails({ legalities: { Premodern: status } }) });
+
+    expect(makeFilter(`${filterName}:modern`).filter?.(card)).toBe(false);
+    expect(makeFilter(`${filterName}:premodern`).filter?.(card)).toBe(true);
+  });
+
   it(`${filterName} filtering unknown formats`, async () => {
     expect(makeFilter(`${filterName}:TinyLeaders`).err).toBeTruthy();
     expect(makeFilter(`${filterName}:Lega`).err).toBeTruthy();

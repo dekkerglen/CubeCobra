@@ -53,7 +53,7 @@ finishOpValue -> equalityOperator finishValue {% ([op, value]) => stringOperatio
 finishValue -> ("Foil"i | "Non-Foil"i | "Etched"i | "Alt-foil"i) {% ([[finish]]) => finish.toLowerCase() %}
   | "\"" ("Foil"i | "Non-Foil"i | "Etched"i | "Alt-foil"i) "\"" {% ([, [finish]]) => finish.toLowerCase() %}
 
-legalityOpValue -> equalityOperator legalityValue {% ([op, value]) => setElementOperation(op, value) %}
+legalityOpValue -> equalityOperator legalityValue {% ([op, value]) => setElementOperation(op.toString() === ':' ? '=' : op, value) %}
 
 legalityValue -> ("Standard"i | "Pioneer"i | "Modern"i | "Legacy"i | "Vintage"i | "Brawl"i | "Historic"i | "Pauper"i | "Penny"i | "Commander"i | "Timeless"i | "Premodern"i) {% ([[legality]]) => legality.toLowerCase() %}
   | "\"" ("Standard"i | "Pioneer"i | "Modern"i | "Legacy"i | "Vintage"i | "Brawl"i | "Historic"i | "Pauper"i | "Penny"i | "Commander"i | "Timeless"i | "Premodern"i) "\"" {% ([, [legality]]) => legality.toLowerCase() %}

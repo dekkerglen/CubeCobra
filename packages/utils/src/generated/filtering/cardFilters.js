@@ -302,7 +302,7 @@ var grammar = {
     {"name": "finishValue$subexpression$2$subexpression$4", "symbols": [/[aA]/, /[lL]/, /[tT]/, {"literal":"-"}, /[fF]/, /[oO]/, /[iI]/, /[lL]/], "postprocess": function(d) {return d.join(""); }},
     {"name": "finishValue$subexpression$2", "symbols": ["finishValue$subexpression$2$subexpression$4"]},
     {"name": "finishValue", "symbols": [{"literal":"\""}, "finishValue$subexpression$2", {"literal":"\""}], "postprocess": ([, [finish]]) => finish.toLowerCase()},
-    {"name": "legalityOpValue", "symbols": ["equalityOperator", "legalityValue"], "postprocess": ([op, value]) => setElementOperation(op, value)},
+    {"name": "legalityOpValue", "symbols": ["equalityOperator", "legalityValue"], "postprocess": ([op, value]) => setElementOperation(op.toString() === ':' ? '=' : op, value)},
     {"name": "legalityValue$subexpression$1$subexpression$1", "symbols": [/[sS]/, /[tT]/, /[aA]/, /[nN]/, /[dD]/, /[aA]/, /[rR]/, /[dD]/], "postprocess": function(d) {return d.join(""); }},
     {"name": "legalityValue$subexpression$1", "symbols": ["legalityValue$subexpression$1$subexpression$1"]},
     {"name": "legalityValue$subexpression$1$subexpression$2", "symbols": [/[pP]/, /[iI]/, /[oO]/, /[nN]/, /[eE]/, /[eE]/, /[rR]/], "postprocess": function(d) {return d.join(""); }},
