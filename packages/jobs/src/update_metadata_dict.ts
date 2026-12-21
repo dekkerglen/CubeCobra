@@ -17,6 +17,7 @@ import { CardMetadata, Related } from '@utils/datatypes/CardCatalog';
 import { downloadModelsFromS3 } from '../../recommenderService/src/mlutils/downloadModel';
 import { encode, initializeMl, oracleInData } from '../../recommenderService/src/mlutils/ml';
 import { updateCombos } from './update_combos';
+import { CubesHistory, decodeCubesHistory } from './utils/cubesHistory';
 import { downloadJson, listFiles, uploadJson, uploadJsonStreaming } from './utils/s3';
 const correlationLimit = 36;
 // import { HierarchicalNSW } from 'hnswlib-node';
@@ -31,13 +32,6 @@ const dotProduct = (a: number[], b: number[]) => {
 const cosineSimilarity = (a: number[], magA: number, b: number[], magB: number) => {
   return dotProduct(a, b) / (magA * magB);
 };
-
-type CubeDict = Record<string, string[]>;
-
-interface CubeHistory {
-  cubes: Record<string, number[]>;
-  indexToOracleMap: Record<number, string>;
-}
 
 const taskId = process.env.CARD_METADATA_TASK_ID;
 
@@ -110,19 +104,13 @@ const taskId = process.env.CARD_METADATA_TASK_ID;
   if (!lastCubeHistoryFile) {
     throw new Error('No cube history files found in S3');
   }
-  const cubeHistoryData: CubeHistory | null = await downloadJson(lastCubeHistoryFile);
+  const cubeHistoryData: CubesHistory | null = await downloadJson(lastCubeHistoryFile);
 
   if (!cubeHistoryData) {
     throw new Error('No cube history found in S3');
   }
 
-  const cubeHistory: CubeDict = {};
-
-  for (const [cubeId, cube] of Object.entries(cubeHistoryData.cubes)) {
-    cubeHistory[cubeId] = cube
-      .map((index) => cubeHistoryData.indexToOracleMap[index])
-      .filter((oracle): oracle is string => oracle !== undefined);
-  }
+  const cubeHistory = decodeCubesHistory(cubeHistoryData);
 
   // load most recent global history
   const draftHistoryFiles = await listFiles('global_draft_history/');
