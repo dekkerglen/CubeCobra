@@ -1050,6 +1050,9 @@ export const legalitySuperCondition = (op: OperatorType, legality: string) => {
   const target = legality.toLowerCase();
   const negated = op.toString() === '!=' || op.toString() === '<>';
   const describe = `${negated ? 'is not legal in' : 'is legal in'} ${titleCase(target)}`;
+  // Format names are a closed set, so `:` matches exactly rather than as a substring,
+  // which would let "modern" match "premodern".
+  const elementOp = op.toString() === ':' ? '=' : op;
 
   let result;
   if (target === 'vintage') {
@@ -1057,9 +1060,9 @@ export const legalitySuperCondition = (op: OperatorType, legality: string) => {
     const propertyAccessor = (card: Card) =>
       [...cardLegalIn(card), ...cardRestrictedIn(card)].map((s) => s.toLowerCase());
 
-    result = genericCondition(propertyName, propertyAccessor, setElementOperation(op, target));
+    result = genericCondition(propertyName, propertyAccessor, setElementOperation(elementOp, target));
   } else {
-    result = genericCondition(propertyName, cardLegalIn, setElementOperation(op, target));
+    result = genericCondition(propertyName, cardLegalIn, setElementOperation(elementOp, target));
   }
   (result as any).describe = describe;
   return result;
