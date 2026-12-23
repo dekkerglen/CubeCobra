@@ -69,7 +69,7 @@
     "response-time": "^2.3.4",
     "rss": "^1.2.2",
     "rss-parser": "^3.13.0",
-    "sanitize-html": "^2.18.1",
+    "sanitize-html": "^2.19.0",
     "seedrandom": "^3.0.5",
     "serialize-javascript": "^7.1.4",
     "sharp": "^0.35.5",
